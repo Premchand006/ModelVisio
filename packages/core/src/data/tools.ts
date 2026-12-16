@@ -25,6 +25,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     { id: "deploy", label: "Deploy", desc: "TensorRT, HailoRT and RKNN deployment scripts" },
   ] },
   { id: "verify", label: "Verify", tools: [
+    { id: "diagnose", label: "Diagnose", desc: "Import a converter's per-layer accuracy report (RKNN, Polygraphy, Hailo SNR) and see where and why the model broke" },
     { id: "bench", label: "Bench", desc: "Run the ONNX model on this device with onnxruntime-web" },
   ] },
   { id: "labs", label: "Labs", tools: [

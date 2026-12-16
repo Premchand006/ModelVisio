@@ -10,7 +10,7 @@ import { analyzeQuantization } from "../../quant/sensitivity";
 type View = "graph" | "layers" | "tree";
 
 export function GraphPanel({
-  model, selected, onSelect, colorMode, onColorModeChange, streaming = false,
+  model, selected, onSelect, colorMode, onColorModeChange, streaming = false, accuracy,
 }: {
   model: Model;
   /** The model is a partial snapshot of a large file still being parsed. */
@@ -20,6 +20,8 @@ export function GraphPanel({
   /** Optional controlled "Color by" mode (e.g. so the Quant panel can switch it on). */
   colorMode?: ColorMode;
   onColorModeChange?: (m: ColorMode) => void;
+  /** Per-layer conversion accuracy (0..1) from an imported vendor report; enables the "accuracy" mode. */
+  accuracy?: ReadonlyMap<number, number> | null;
 }) {
   const t = useT();
   const graphRef = useRef<DAGGraphHandle>(null);
@@ -32,7 +34,7 @@ export function GraphPanel({
   const color = colorMode ?? localColor;
   const setColor = (m: ColorMode) => { setLocalColor(m); onColorModeChange?.(m); };
   const quant = useMemo(() => (color === "q8" || color === "q4" ? analyzeQuantization(model) : null), [model, color]);
-  const coloring = useMemo(() => computeNodeColors(model, color, t.bg3, quant), [model, color, t.bg3, quant]);
+  const coloring = useMemo(() => computeNodeColors(model, color, t.bg3, quant, accuracy), [model, color, t.bg3, quant, accuracy]);
   const [zoom, setZoom] = useState(1);
   const [query, setQuery] = useState("");
 
@@ -82,7 +84,7 @@ export function GraphPanel({
             aria-label="Color nodes by"
             style={{ padding: "3px 6px", borderRadius: 4, border: `1px solid ${color !== "none" ? t.acc : t.bdr}`, background: t.bg, color: color !== "none" ? t.acc : t.t2, fontSize: 11, cursor: "pointer" }}
           >
-            {COLOR_MODES.map((m) => <option key={m.id} value={m.id}>{m.id === "none" ? "Color: None" : `Color: ${m.label}`}</option>)}
+            {COLOR_MODES.filter((m) => m.id !== "accuracy" || accuracy?.size).map((m) => <option key={m.id} value={m.id}>{m.id === "none" ? "Color: None" : `Color: ${m.label}`}</option>)}
           </select>
         )}
 

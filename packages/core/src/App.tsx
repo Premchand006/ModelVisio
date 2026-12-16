@@ -51,6 +51,7 @@ const CompilerChecker = lazyNamed(() => import("./components/CompilerChecker"), 
 const HWReport = lazyNamed(() => import("./components/HWReport"), "HWReport");
 const Decide = lazyNamed(() => import("./components/decide/Decide"), "Decide");
 const Preflight = lazyNamed(() => import("./components/preflight/Preflight"), "Preflight");
+const Diagnose = lazyNamed(() => import("./components/diagnose/Diagnose"), "Diagnose");
 const Converter = lazyNamed(() => import("./components/Converter"), "Converter");
 const DeployRecipe = lazyNamed(() => import("./components/DeployRecipe"), "DeployRecipe");
 const Chat = lazyNamed(() => import("./components/Chat"), "Chat");
@@ -117,6 +118,13 @@ export function App({
   // Decide is the home after a model opens (plan §4).
   const [rightTab, setRightTab] = useState("decide");
   const [graphColor, setGraphColor] = useState<ColorMode>("none");
+  // Per-layer accuracy from an imported conversion report (Verify → Diagnose).
+  const [diagQuality, setDiagQuality] = useState<Map<number, number> | null>(null);
+  // Layer ids belong to the model the report was matched against: drop the overlay when it changes.
+  useEffect(() => {
+    setDiagQuality(null);
+    setGraphColor((c) => (c === "accuracy" ? "none" : c));
+  }, [model]);
   const [drag, setDrag] = useState(false);
   // When set, shows the full-screen "Building" (coming-soon) page for a surface
   // that isn't shipped yet, e.g. the desktop app or VS Code extension.
@@ -431,7 +439,7 @@ export function App({
               On narrow viewports it stacks vertically and the splitter is hidden. */}
           <div style={{ flex: 1, display: "flex", flexDirection: narrow ? "column" : "row", overflow: "hidden" }}>
             <Suspense fallback={<div role="status" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: t.t2 }}>Loading graph…</div>}>
-              <GraphPanel model={model} selected={sel} onSelect={setSel} streaming={!!streamProg} colorMode={graphColor} onColorModeChange={setGraphColor} />
+              <GraphPanel model={model} selected={sel} onSelect={setSel} streaming={!!streamProg} colorMode={graphColor} onColorModeChange={setGraphColor} accuracy={diagQuality} />
             </Suspense>
 
             {!narrow && (
@@ -454,6 +462,7 @@ export function App({
                 {streamProg && sideTab === "parsing" && <div style={{ fontSize: 11.5, color: t.t2, lineHeight: 1.6, padding: 6 }}>Parsing… {streamProg.pct}%. This panel opens once the whole model has loaded; the Inspector works now.</div>}
                 {sideTab === "decide" && <Decide model={model} />}
                 {sideTab === "preflight" && <Preflight model={model} />}
+                {sideTab === "diagnose" && <Diagnose model={model} onSelectLayer={setSel} onShowOnGraph={(q) => { setDiagQuality(q); setGraphColor("accuracy"); }} />}
                 {sideTab === "inspector" && <Inspector layer={sel} model={model} />}
                 {sideTab === "compiler" && <CompilerChecker model={model} onApplyFix={onApplyFix} onUndo={onUndoFix} undoDepth={fixUndo.length} />}
                 {sideTab === "hardware" && <HWReport model={model} />}
