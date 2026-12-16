@@ -14,7 +14,7 @@
 
 import type { Model } from "@modelvisio/parsers";
 import { BYTES, type DeviceSpec, type Precision } from "../data/hardware";
-import { calibratedUtil, classifyWorkload, peakOpsPerSec, pickPrecision, type WorkloadClass } from "../scoring/roofline";
+import { calibratedUtil, classifyWorkload, fusedTensors, peakOpsPerSec, pickPrecision, trafficElems, type WorkloadClass } from "../scoring/roofline";
 
 /** Element count of a tensor shape (dynamic/unknown dims count as 1; empty → 0).
  *  Same convention as scoring/roofline.ts so totals line up exactly. */
@@ -29,7 +29,7 @@ export type PreparedLayers = {
   ops: string[];
   /** FLOPs (2 × MACs when flops is missing) per layer. */
   flops: Float64Array;
-  /** Activation elements read + written per layer. */
+  /** Activation elements read + written per layer (fused intermediates excluded). */
   actElems: Float64Array;
   params: Float64Array;
   workload: WorkloadClass;
@@ -43,16 +43,13 @@ export function prepareLayers(model: Model): PreparedLayers {
   const ids: number[] = [];
   const names: string[] = [];
   const ops: string[] = [];
+  const fused = fusedTensors(model);
   model.layers.forEach((l, i) => {
     ids.push(l.id);
     names.push(l.name);
     ops.push(l.op || l.type);
     flops[i] = l.flops || l.macs * 2;
-    let a = 0;
-    for (const x of l.ins) a += elems(x.s);
-    for (const x of l.outs) a += elems(x.s);
-    if (a === 0 && l.mem > 0) a = l.mem / 4; // mem is float32 bytes
-    actElems[i] = a;
+    actElems[i] = trafficElems(l, fused); // same accounting as the scoring roofline
     params[i] = l.params;
   });
   return { ids, names, ops, flops, actElems, params, workload: classifyWorkload(model) };

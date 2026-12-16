@@ -13,7 +13,7 @@
 //
 // Pure module: no React, no side effects.
 
-import type { Model, ModelLayer } from "@modelvisio/parsers";
+import { normOp, type Model, type ModelLayer } from "@modelvisio/parsers";
 import { BYTES, type DeviceSpec, type Precision, type Util } from "../data/hardware";
 
 export type WorkloadClass = "cnnCls" | "cnnDet" | "transformer";
@@ -24,14 +24,159 @@ function elems(s?: number[]): number {
   return s.reduce((a, b) => a * (b > 0 ? b : 1), 1);
 }
 
-/** Sum of activation elements live around a single layer (its ins + outs).
- *  Concat layers list every skip input, so this captures FPN/residual peaks. */
+/** Sum of activation elements live around a single layer (its ins + outs). */
 function liveElems(l: ModelLayer): number {
   let n = 0;
   for (const i of l.ins) n += elems(i.s);
   for (const o of l.outs) n += elems(o.s);
   if (n === 0 && l.mem > 0) n = l.mem / 4; // fallback: mem is float32 bytes
   return n;
+}
+
+/** Weights and constant-folded shape math are not runtime activations. */
+function isActivationLayer(l: ModelLayer): boolean {
+  return l.op !== "Weight" && !l.constFolded;
+}
+
+function outElems(l: ModelLayer): number {
+  if (!isActivationLayer(l)) return 0;
+  let n = 0;
+  for (const o of l.outs) n += elems(o.s);
+  return n;
+}
+
+/**
+ * Layers in execution (topological) order over `edges`; ties keep file order.
+ * Anything left over (cycles, layers missing from edges) is appended in file
+ * order, so the result always covers every layer exactly once.
+ */
+export function topoOrder(model: Pick<Model, "layers" | "edges">): ModelLayer[] {
+  const idx = new Map(model.layers.map((l, i) => [l.id, i]));
+  const indeg = new Array(model.layers.length).fill(0);
+  const out: number[][] = model.layers.map(() => []);
+  const seen = new Set<string>();
+  for (const [a, b] of model.edges) {
+    const ia = idx.get(a), ib = idx.get(b);
+    if (ia == null || ib == null || ia === ib || seen.has(`${ia}>${ib}`)) continue;
+    seen.add(`${ia}>${ib}`);
+    out[ia].push(ib);
+    indeg[ib]++;
+  }
+  // Min-heap would be O(n log n); a sorted ready list is fine at model sizes.
+  const ready: number[] = [];
+  indeg.forEach((d, i) => { if (d === 0) ready.push(i); });
+  const order: number[] = [];
+  const placed = new Uint8Array(model.layers.length);
+  while (ready.length) {
+    ready.sort((x, y) => x - y);
+    const i = ready.shift()!;
+    order.push(i); placed[i] = 1;
+    for (const j of out[i]) if (--indeg[j] === 0) ready.push(j);
+  }
+  model.layers.forEach((_, i) => { if (!placed[i]) order.push(i); });
+  return order.map((i) => model.layers[i]);
+}
+
+/**
+ * Peak concurrently-live activation elements by liveness analysis: walk the
+ * layers in topological order, allocate each layer's outputs, and free a
+ * tensor once its last consumer has run. Captures skip connections (U-Net,
+ * YOLO FPN, ResNet) that keep early feature maps alive across many layers,
+ * which a per-layer (ins + outs) maximum misses.
+ *
+ * Tensors with no consumer are graph outputs and stay live to the end. Graphs
+ * without edges (checkpoints, weight-only formats) fall back to the per-layer
+ * maximum. The result is never below the per-layer maximum.
+ */
+export function peakLiveElems(model: Pick<Model, "layers" | "edges">): number {
+  let single = 0;
+  for (const l of model.layers) if (isActivationLayer(l)) single = Math.max(single, liveElems(l));
+  if (!model.edges.length) return single;
+
+  const pending = new Map<number, number>();  // layer id → consumers not yet run
+  const preds = new Map<number, number[]>();
+  const seen = new Set<string>();
+  for (const [a, b] of model.edges) {
+    if (a === b || seen.has(`${a}>${b}`)) continue;
+    seen.add(`${a}>${b}`);
+    pending.set(a, (pending.get(a) ?? 0) + 1);
+    (preds.get(b) ?? preds.set(b, []).get(b)!).push(a);
+  }
+  const size = new Map(model.layers.map((l) => [l.id, outElems(l)]));
+
+  let live = 0, peak = 0;
+  for (const l of topoOrder(model)) {
+    live += size.get(l.id) ?? 0;
+    peak = Math.max(peak, live);
+    for (const p of preds.get(l.id) ?? []) {
+      const left = (pending.get(p) ?? 1) - 1;
+      pending.set(p, left);
+      if (left === 0) live -= size.get(p) ?? 0;
+    }
+  }
+  return Math.max(peak, single);
+}
+
+// ── Operator fusion (Conv+BN+Act, Conv+Add+Act) ────────────────────────────────
+// Edge compilers fuse a conv with the elementwise ops that follow it, so the
+// intermediate tensors never touch DRAM. Without this, the roofline charges a
+// full write + read of every pre-activation map and over-counts traffic.
+
+const FUSION_HEADS = new Set(["conv", "conv2d", "convtranspose", "depthwiseconv2d", "gemm", "matmul", "linear", "dense", "fullyconnected", "innerproduct", "convolution"]);
+const FUSIBLE = new Set([
+  "batchnormalization", "batchnorm", "batchnorm2d", "relu", "relu6", "clip", "sigmoid", "silu", "swish", "hardswish",
+  "hardsigmoid", "leakyrelu", "prelu", "tanh", "elu", "gelu", "mulsigmoid", "add", "mul", "sum", "scale",
+]);
+
+/**
+ * Tensor names whose producer and every consumer sit in the same fusion group,
+ * i.e. tensors a fusing compiler keeps on-chip.
+ */
+export function fusedTensors(model: Pick<Model, "layers">): Set<string> {
+  const producer = new Map<string, ModelLayer>();
+  const consumers = new Map<string, ModelLayer[]>();
+  for (const l of model.layers) {
+    for (const o of l.outs) producer.set(o.n, l);
+    for (const i of l.ins) (consumers.get(i.n) ?? consumers.set(i.n, []).get(i.n)!).push(l);
+  }
+  const group = new Map<ModelLayer, number>();
+  let next = 0;
+  for (const l of model.layers) {
+    const op = normOp(l.op || l.type);
+    if (FUSION_HEADS.has(op)) { group.set(l, next++); continue; }
+    if (!FUSIBLE.has(op)) continue;
+    // Join the group of the first input produced by a head or fused member.
+    for (const i of l.ins) {
+      const p = producer.get(i.n);
+      const g = p ? group.get(p) : undefined;
+      if (g != null) { group.set(l, g); break; }
+    }
+  }
+  const internal = new Set<string>();
+  for (const [name, p] of producer) {
+    const g = group.get(p);
+    const cs = consumers.get(name);
+    if (g == null || !cs?.length) continue;
+    if (cs.every((c) => group.get(c) === g)) internal.add(name);
+  }
+  return internal;
+}
+
+/** Activation elements a layer reads + writes from memory, skipping fused tensors. */
+export function trafficElems(l: ModelLayer, fused: Set<string> | null): number {
+  let n = 0;
+  for (const i of l.ins) if (!fused?.has(i.n)) n += elems(i.s);
+  for (const o of l.outs) if (!fused?.has(o.n)) n += elems(o.s);
+  if (n === 0 && l.mem > 0 && !l.ins.length && !l.outs.length) n = l.mem / 4;
+  return n;
+}
+
+/** Total activation bytes moved per inference, with or without fusion. */
+export function activationTraffic(model: Pick<Model, "layers">, prec: Precision, opts: { fuse?: boolean } = {}): number {
+  const fused = opts.fuse === false ? null : fusedTensors(model);
+  let n = 0;
+  for (const l of model.layers) n += trafficElems(l, fused);
+  return n * BYTES[prec];
 }
 
 /** Choose the deployment precision a device would actually run this model at.
@@ -54,20 +199,53 @@ export function peakOpsPerSec(dev: DeviceSpec, prec: Precision): number {
   return (t ?? dev.peak.int8 ?? 1) * 1e12;
 }
 
-/** Classify the workload so the right utilization constant is applied.
- *  Transformer detection is op-based; detector/segmenter vs classifier uses the
- *  graph structure (FPN neck + detection head) the parser already labels. */
+const DET_OPS = new Set([
+  "nonmaxsuppression", "nonmaxsuppressionv4", "nonmaxsuppressionv5", "nms", "multiclassnms", "multiclassnms3",
+  "detectionoutput", "roialign", "roipool", "maxroipool", "batchednms", "efficientnmstrt", "priorbox",
+]);
+const UPSAMPLE_OPS = new Set([
+  "resize", "upsample", "upsampling2d", "resizenearestneighbor", "resizebilinear", "interp", "interpolate",
+  "nearestinterp", "bilinearinterp", "nearestinterpv2", "bilinearinterpv2", "convtranspose", "deconvolution", "depthtospace", "pixelshuffle",
+]);
+const CONCAT_OPS = new Set(["concat", "concatenation", "concatv2", "concatenate"]);
+
+/** Non-unit dims after the batch dim; a classifier ends in one (its class count). */
+function spatialOutput(shape: number[] | undefined): boolean {
+  if (!shape || shape.length < 2) return false;
+  return shape.slice(1).filter((d) => d !== 1).length >= 2;
+}
+
+/**
+ * Classify the workload so the right utilization constant is applied. Reads
+ * only the graph, never the file name or docstring: renaming a file cannot
+ * change the result.
+ *
+ * transformer: attention-style ops make up a large share of the graph.
+ * cnnDet (detection, segmentation, pose: dense prediction):
+ *   NMS / RoI ops, or a spatial output map (YOLO 1×84×8400, seg 1×C×H×W),
+ *   or an upsample feeding a concat (FPN / U-Net decoder).
+ * cnnCls: everything else (pool → FC → class vector).
+ */
 export function classifyWorkload(model: Model): WorkloadClass {
   const L = model.layers;
   const txt = (l: ModelLayer) => `${l.op} ${l.type}`;
   const tfOps = L.filter((l) => /attention|layernorm|softmax|matmul|gemm|einsum|embedding/i.test(txt(l))).length;
   if (tfOps >= Math.max(4, L.length * 0.15)) return "transformer";
 
-  const meta = `${model.name} ${model.doc ?? ""} ${model.framework}`.toLowerCase();
-  const hasNeck = L.some((l) => l.group === "neck") || L.some((l) => /resize|upsample/i.test(l.op));
-  const hasHead = L.some((l) => l.group === "head");
-  const detName = /yolo|ssd|detr|rcnn|retinanet|detect|nms|seg/.test(meta);
-  if (detName || (hasNeck && hasHead)) return "cnnDet";
+  const ops = L.map((l) => normOp(l.op || l.type));
+  if (ops.some((o) => DET_OPS.has(o))) return "cnnDet";
+  if (spatialOutput(model.outputShape)) return "cnnDet";
+
+  // Upsample whose output reaches a concat (directly or by tensor name).
+  const upOut = new Set<string>();
+  L.forEach((l, i) => { if (UPSAMPLE_OPS.has(ops[i])) for (const o of l.outs) upOut.add(o.n); });
+  if (upOut.size) {
+    const upIds = new Set(L.filter((_, i) => UPSAMPLE_OPS.has(ops[i])).map((l) => l.id));
+    const concatIds = new Set(L.filter((_, i) => CONCAT_OPS.has(ops[i])).map((l) => l.id));
+    const viaEdge = model.edges.some(([a, b]) => upIds.has(a) && concatIds.has(b));
+    const viaName = L.some((l, i) => CONCAT_OPS.has(ops[i]) && l.ins.some((t) => upOut.has(t.n)));
+    if (viaEdge || viaName) return "cnnDet";
+  }
   return "cnnCls";
 }
 
@@ -107,21 +285,30 @@ export type ModelCompute = {
 };
 
 export function modelCompute(model: Model): ModelCompute {
-  let totalOps = 0, totalMacs = 0, totalParams = 0, peakActElems = 0;
+  let totalOps = 0, totalMacs = 0, totalParams = 0;
   for (const l of model.layers) {
     totalOps += l.flops || l.macs * 2;
     totalMacs += l.macs;
     totalParams += l.params;
-    const live = liveElems(l);
-    if (live > peakActElems) peakActElems = live;
   }
-  return { totalOps, totalMacs, totalParams, peakActElems };
+  return { totalOps, totalMacs, totalParams, peakActElems: peakLiveElems(model) };
 }
+
+/** Batch size assumed for the throughput figure (matches the public anchors). */
+export const THROUGHPUT_BATCH = 8;
 
 export type Roofline = {
   prec: Precision;
+  /** Batch-1 frames per second: one frame at a time, 1000 / latencyMs. */
   fps: number;
+  /** Batch-1 latency per frame, ms. */
   latencyMs: number;
+  /**
+   * Batched steady-state throughput (batch THROUGHPUT_BATCH): weight traffic
+   * and dispatch are shared across the batch. Always ≥ fps. Use for offline /
+   * multi-stream batching, never for a latency budget.
+   */
+  throughputFps: number;
   /** binding regime of the model as a whole, vs the device ridge point */
   bound: "compute" | "memory";
   modelAI: number;     // FLOP/byte across the whole model
@@ -134,11 +321,19 @@ export type Roofline = {
 };
 
 /**
- * Estimate steady-state throughput. For each layer the binding resource is
- * max(compute_time, memory_time), equivalent to flops / min(peak, bw·AI) but
- * NaN-safe for zero-FLOP memory-move layers (Resize/Concat). On-chip dataflow
- * parts (Hailo) keep weights resident, so weight bytes are excluded and the
- * effective bandwidth is on-chip (compute-bound).
+ * Estimate batch-1 latency and batched throughput. For each layer the binding
+ * resource is max(compute_time, memory_time), equivalent to
+ * flops / min(peak, bw·AI) but NaN-safe for zero-FLOP memory-move layers
+ * (Resize/Concat). Activation traffic skips tensors a fusing compiler keeps
+ * on-chip (Conv+BN+Act, Conv+Add+Act). On-chip dataflow parts (Hailo) keep
+ * weights resident, so weight bytes are excluded (compute-bound).
+ *
+ * Batch 1 pays full weight traffic and dispatch per frame. The throughput
+ * figure shares both across THROUGHPUT_BATCH frames.
+ *
+ * Caveat: calibrated utilization comes from batched public anchors (MLPerf
+ * offline, Hailo batch 8), so batch-1 is still optimistic on those devices.
+ * The back-test's per-vendor uncertainty (Pillar B) is what bounds that error.
  */
 export function estimateRoofline(model: Model, dev: DeviceSpec): Roofline {
   const prec = pickPrecision(dev);
@@ -149,24 +344,23 @@ export function estimateRoofline(model: Model, dev: DeviceSpec): Roofline {
   const workload = classifyWorkload(model);
   const cal = calibratedUtil(dev, workload);
   const u = cal.util;
+  const fused = fusedTensors(model);
+  const B = THROUGHPUT_BATCH;
 
-  let idealSec = 0;
+  let idealSec = 0;       // batch 1, per frame
+  let idealBatchSec = 0;  // batch B, per frame
   let totalOps = 0;
   let totalBytes = 0;
 
   for (const l of model.layers) {
     const ops = l.flops || l.macs * 2;
-    // bytes moved this layer: input acts + output acts + weights (at prec)
-    let actElems = 0;
-    for (const i of l.ins) actElems += elems(i.s);
-    for (const o of l.outs) actElems += elems(o.s);
-    if (actElems === 0 && l.mem > 0) actElems = l.mem / 4;
+    const actBytes = trafficElems(l, fused) * bpe;
     const weightBytes = onchip ? 0 : l.params * bpe;   // resident on dataflow parts
-    const bytes = actElems * bpe + weightBytes;
+    const bytes = actBytes + weightBytes;
 
     const tCompute = ops / peak;
-    const tMem = bytes / bw;
-    idealSec += Math.max(tCompute, tMem);
+    idealSec += Math.max(tCompute, bytes / bw);
+    idealBatchSec += Math.max(tCompute, (actBytes + weightBytes / B) / bw);
 
     totalOps += ops;
     totalBytes += bytes;
@@ -174,23 +368,20 @@ export function estimateRoofline(model: Model, dev: DeviceSpec): Roofline {
 
   const idealMs = idealSec * 1000;
   const realSec = idealSec / u + dev.dispatchMs / 1000;
+  const batchSec = idealBatchSec / u + dev.dispatchMs / 1000 / B;
   const fps = realSec > 0 ? 1 / realSec : 0;
+  const throughputFps = batchSec > 0 ? Math.max(fps, 1 / batchSec) : fps;
   const modelAI = totalBytes > 0 ? totalOps / totalBytes : Infinity;
   const ridgeAI = bw > 0 ? peak / bw : Infinity;
 
   return {
-    prec, fps, latencyMs: realSec * 1000,
+    prec, fps, latencyMs: realSec * 1000, throughputFps,
     bound: modelAI >= ridgeAI ? "compute" : "memory",
     modelAI, ridgeAI, util: u, calibrated: cal.calibrated, utilNote: cal.note, workload, idealMs,
   };
 }
 
-/** Largest concurrently-live activation working set, in bytes at `prec`. */
+/** Peak concurrently-live activation working set (liveness-based), bytes at `prec`. */
 export function peakActivationBytes(model: Model, prec: Precision): number {
-  let peak = 0;
-  for (const l of model.layers) {
-    const live = liveElems(l);
-    if (live > peak) peak = live;
-  }
-  return peak * BYTES[prec];
+  return peakLiveElems(model) * BYTES[prec];
 }
