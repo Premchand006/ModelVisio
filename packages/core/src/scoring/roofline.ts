@@ -267,16 +267,28 @@ export function utilFor(wc: WorkloadClass, u: Util): number {
  * to achieved_ops / peak_ops (assumes compute-bound). Values outside a sane
  * band are REJECTED and the generic estimate is used (calibrated: false).
  */
-const calCache = new WeakMap<DeviceSpec, Map<WorkloadClass, { util: number; calibrated: boolean; note?: string }>>();
+// Keyed by what calibration reads, not object identity: callers often pass
+// copies of a device (precision variants, back-test core fractions), and a
+// miss means building and running a whole reference network.
+const calCache = new Map<string, { util: number; calibrated: boolean; note?: string }>();
+const refCache = new Map<string, Model>();
+const calKey = (d: DeviceSpec, wc: WorkloadClass) =>
+  JSON.stringify([wc, d.id, d.peak, d.bandwidthGBs, d.memType, d.dispatchMs, d.util, d.measured, d.anchors]);
+function refModel(key: ZooKey): Model {
+  let m = refCache.get(key);
+  if (!m) { m = ZOO[key](); refCache.set(key, m); }
+  return m;
+}
+
 export function calibratedUtil(dev: DeviceSpec, wc: WorkloadClass): { util: number; calibrated: boolean; note?: string } {
-  const memo = calCache.get(dev) ?? calCache.set(dev, new Map()).get(dev)!;
-  const hit = memo.get(wc);
+  const key = calKey(dev, wc);
+  const hit = calCache.get(key);
   if (hit) return hit;
   let out: { util: number; calibrated: boolean; note?: string } = { util: utilFor(wc, dev.util), calibrated: false };
   for (const m of [dev.measured, ...(dev.anchors ?? [])]) {
     if (!m || m.workload !== wc) continue;
     const frac = m.coreFraction ?? 1;
-    const ref = m.refModel && m.refModel in ZOO ? ZOO[m.refModel as ZooKey]() : null;
+    const ref = m.refModel && m.refModel in ZOO ? refModel(m.refModel as ZooKey) : null;
     let implied: number;
     if (ref) {
       const asRun = frac === 1 ? dev : { ...dev, peak: scalePeak(dev.peak, frac) };
@@ -290,7 +302,8 @@ export function calibratedUtil(dev: DeviceSpec, wc: WorkloadClass): { util: numb
     }
     if (implied >= 0.05 && implied <= 1) { out = { util: implied, calibrated: true, note: m.note }; break; }
   }
-  memo.set(wc, out);
+  if (calCache.size > 2000) calCache.clear();
+  calCache.set(key, out);
   return out;
 }
 
