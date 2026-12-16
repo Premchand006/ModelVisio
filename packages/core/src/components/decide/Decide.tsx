@@ -17,6 +17,7 @@ import {
   type Requirement, type Trace, type UnitPerf, type Verdict,
 } from "../../decision";
 import { GATE_LABEL, GATE_STATUS_LABEL, SOURCE_LABEL, chip, fps, headline, money, num, type Tone } from "./format";
+import { REPORT_HASH, buildReport, encodeReport } from "../../report/share";
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -93,6 +94,8 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
       <Group title="Close" hint="Fail on the pessimistic FPS but pass on the expected one." t={t}>{d.close.map(card)}</Group>
       <Group title="Measure first" hint="Our estimates for these devices were too far off in the back-test to show." t={t}>{d.noEstimate.map(card)}</Group>
       <Group title="Ruled out" hint="Grouped by the first gate they fail." t={t}>{failing.map(card)}</Group>
+
+      <ReportActions make={async () => REPORT_HASH + await encodeReport(buildReport(model, d, units, perfs, req, opts, flips, (v) => headline(v, req.currency)))} />
 
       <footer style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.5, borderTop: `1px solid ${t.bdr}`, paddingTop: SP[2] }}>
         Data version {DATA_VERSION}. Prices carry their source and the date they were checked; prices you enter stay in this browser.
@@ -441,5 +444,23 @@ function Explain({ trace, cur }: { trace: Trace; cur: string }) {
         {trace.note && <div style={{ marginTop: SP[1] }}>{trace.note}</div>}
       </div>
     </details>
+  );
+}
+
+/** "Decision report": open the printable page or copy a link that carries results only. */
+function ReportActions({ make }: { make: () => Promise<string> }) {
+  const t = useT();
+  const [msg, setMsg] = useState<string | null>(null);
+  const btn: CSSProperties = { minHeight: MIN_TARGET, padding: `0 ${SP[3]}px`, fontSize: FS.label, border: `1px solid ${t.bdr2}`, borderRadius: 6, background: "transparent", color: t.t1, cursor: "pointer" };
+  const url = async () => `${location.origin}${location.pathname}${await make()}`;
+  return (
+    <section aria-label="Decision report" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP[2] }}>
+      <button type="button" style={btn} onClick={async () => { window.open(await url(), "_blank", "noopener"); }}>Open decision report</button>
+      <button type="button" style={btn} onClick={async () => {
+        try { await navigator.clipboard.writeText(await url()); setMsg("Link copied. It holds the results only, not the model."); }
+        catch { setMsg("Could not copy; open the report and copy its address."); }
+      }}>Copy share link</button>
+      {msg && <span role="status" style={{ fontSize: FS.label, color: t.t2 }}>{msg}</span>}
+    </section>
   );
 }

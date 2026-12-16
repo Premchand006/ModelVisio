@@ -52,6 +52,9 @@ const HWReport = lazyNamed(() => import("./components/HWReport"), "HWReport");
 const Decide = lazyNamed(() => import("./components/decide/Decide"), "Decide");
 const Preflight = lazyNamed(() => import("./components/preflight/Preflight"), "Preflight");
 const Diagnose = lazyNamed(() => import("./components/diagnose/Diagnose"), "Diagnose");
+// The shared decision report (#report=…) loads on its own, outside the workspace.
+const ReportView = lazy(() => import("./components/report/ReportView").then((m) => ({ default: m.ReportView })));
+const reportToken = () => (typeof location !== "undefined" && location.hash.startsWith("#report=") ? location.hash.slice("#report=".length) : null);
 const Converter = lazyNamed(() => import("./components/Converter"), "Converter");
 const DeployRecipe = lazyNamed(() => import("./components/DeployRecipe"), "DeployRecipe");
 const Chat = lazyNamed(() => import("./components/Chat"), "Chat");
@@ -100,6 +103,12 @@ export function App({
   /** Controlled theme from the host (e.g. VS Code editor theme). Live-synced. */
   themeOverride?: ThemeName;
 }) {
+  const [report, setReport] = useState<string | null>(reportToken);
+  useEffect(() => {
+    const onHash = () => setReport(reportToken());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [theme, setTheme] = useState<ThemeName>(themeOverride ?? initialTheme);
   useEffect(() => { if (themeOverride) setTheme(themeOverride); }, [themeOverride]);
   // Fetch the workspace chunks once the landing page is idle, so opening a model doesn't wait on them.
@@ -292,6 +301,8 @@ export function App({
     return out;
     // loadDemo/clearModel only touch state setters and refs, so they are stable in effect.
   }, [model, theme]);
+
+  if (report) return <Suspense fallback={null}><ReportView token={report} /></Suspense>;
 
   return <ThemeCtx.Provider value={t}>
     <ErrorBoundary>

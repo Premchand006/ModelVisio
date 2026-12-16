@@ -3,6 +3,12 @@
 // issues #10, #104, #159; Polygraphy RunResults per polygraphy/json/serde.py).
 // The tables are SYNTHETIC, shaped after those public cases; real files from
 // the forums are still needed for the plan's "3 real cases" acceptance test.
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ThemeCtx } from "../../src/theme/ThemeContext";
+import { TH } from "../../src/theme/theme";
+import { Diagnose } from "../../src/components/diagnose/Diagnose";
+import { computeNodeColors, viridis } from "../../src/components/Graph/colorBy";
 import { describe, expect, it } from "vitest";
 import type { Model, ModelLayer } from "@modelvisio/parsers";
 import {
@@ -201,8 +207,7 @@ describe("layer matching (exact → normalized → fuzzy; unmatched listed, neve
 });
 
 describe("graph overlay and screen", () => {
-  it("colours matched layers by report quality and greys the rest", async () => {
-    const { computeNodeColors, viridis } = await import("../../src/components/Graph/colorBy");
+  it("colours matched layers by report quality and greys the rest", () => {
     const d = diagnose(model(3), parseRknnErrorAnalysis(rknn([row("Conv", conv(0), "1.00000", "0"), row("Conv", conv(1), "0.80000", "9")])));
     const c = computeNodeColors(model(3), "accuracy", "#333333", null, d.quality)!;
     expect(c.colors.get(0)).toBe(viridis(1));
@@ -211,12 +216,7 @@ describe("graph overlay and screen", () => {
     expect(c.legend.naLabel).toBe("not in report");
   });
 
-  it("empty state lists the supported reports with verified commands; no text under 12 px", async () => {
-    const { createElement: h } = await import("react");
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    const { ThemeCtx } = await import("../../src/theme/ThemeContext");
-    const { TH } = await import("../../src/theme/theme");
-    const { Diagnose } = await import("../../src/components/diagnose/Diagnose");
+  it("empty state lists the supported reports with verified commands; no text under 12 px", () => {
     const html = renderToStaticMarkup(h(ThemeCtx.Provider, { value: TH.light }, h(Diagnose, { model: model(3) })));
     expect(html).toContain("error_analysis.txt");
     expect(html).toContain("--save-results results.json");

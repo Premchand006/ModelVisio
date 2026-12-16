@@ -1,6 +1,11 @@
 // Pre-flight (plan §7.1). Acceptance (plan §12): fixture models with known
 // faults — wrong class count, dynamic shape, unsupported op — are each flagged
 // by the right check, and a clean model passes them.
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ThemeCtx } from "../../src/theme/ThemeContext";
+import { TH } from "../../src/theme/theme";
+import { Preflight } from "../../src/components/preflight/Preflight";
 import { describe, expect, it } from "vitest";
 import { annotateCompat, type Model } from "@modelvisio/parsers";
 import { ZOO } from "../../src/truth/zoo";
@@ -104,12 +109,7 @@ describe("known faults are flagged by the right check", () => {
 });
 
 describe("Pre-flight screen", () => {
-  it("renders every check with a status word, and uses no text below 12 px", async () => {
-    const { createElement: h } = await import("react");
-    const { renderToStaticMarkup } = await import("react-dom/server");
-    const { ThemeCtx } = await import("../../src/theme/ThemeContext");
-    const { TH } = await import("../../src/theme/theme");
-    const { Preflight } = await import("../../src/components/preflight/Preflight");
+  it("renders every check with a status word, and uses no text below 12 px", () => {
     const html = renderToStaticMarkup(h(ThemeCtx.Provider, { value: TH.dark }, h(Preflight, { model: yolo() })));
     for (const title of ["Class count", "Input contract", "Static input shape", "Unsupported ops", "Output / NMS layout", "INT8 calibration set"]) expect(html).toContain(title);
     expect(html).toMatch(/Pass|Warn|Fail|Unchecked/);
