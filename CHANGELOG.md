@@ -29,16 +29,6 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
 - **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson
   Orin Nano Super and AGX Orin; Radxa ROCK 5B+) with prices linked to where they were read and
   dated. Prices that could not be verified are left blank for you to fill in, not guessed.
-
-Data version 2026-12-16. Back-test (batch-1 points, calibration anchors excluded):
-
-| Vendor | Points | Median error | Range used (±u) | Estimates shown |
-| --- | ---: | ---: | ---: | --- |
-| Hailo | 11 | 40% | 77% | Yes |
-| Qualcomm | 3 | 27% | 50% (default) | Yes |
-| Google (Coral) | 2 | 19% | 50% (default) | Yes |
-| Rockchip | 5 | 59% | – | No: measured only |
-| NVIDIA and others | 0 | – | 50% (default) | Yes |
 - **Search and social discoverability for the website.** The page now ships crawlable landing
   content (features, supported formats and an FAQ) for search engines, AI answer engines and
   link previews that don't run JavaScript. The app replaces it as soon as it loads.
@@ -59,6 +49,16 @@ Data version 2026-12-16. Back-test (batch-1 points, calibration anchors excluded
 - `pnpm indexnow`, which tells Bing and other IndexNow search engines about changed pages after a
   deploy.
 - Issue forms for bug reports and feature requests, and a pull request template.
+
+Data version 2026-12-16. Back-test (batch-1 points, calibration anchors excluded):
+
+| Vendor | Points | Median error | Range used (±u) | Estimates shown |
+| --- | ---: | ---: | ---: | --- |
+| Hailo | 11 | 40% | 77% | Yes |
+| Qualcomm | 3 | 27% | 50% (default) | Yes |
+| Google (Coral) | 2 | 19% | 50% (default) | Yes |
+| Rockchip | 5 | 59% | – | No: measured only |
+| NVIDIA and others | 0 | – | 50% (default) | Yes |
 
 ### Changed
 
