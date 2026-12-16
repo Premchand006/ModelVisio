@@ -18,6 +18,10 @@ const PATHS = {
   cross: "M6 6l12 12M18 6L6 18",
   question: "M9.2 9a2.9 2.9 0 1 1 4 2.7c-.7.3-1.2 1-1.2 1.8V14.5M12 18v.5",
   chevron: "M9 6l6 6-6 6",
+  understand: "M17 10.5a6.5 6.5 0 1 1-13 0a6.5 6.5 0 0 1 13 0zM20 20l-4.6-4.6",
+  fit: "M12 15V3M7 8l5-5 5 5M5 21h14",
+  verify: "M9 12l2 2 4-4M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z",
+  labs: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.5 15h9",
 } as const;
 
 export type IconName = keyof typeof PATHS;

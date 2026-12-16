@@ -73,9 +73,11 @@ const GhIcon = ({ size = 15 }: { size?: number }) => (
 
 // One-line summary per workflow stage, for the landing page.
 const STAGE_BLURB: Record<string, string> = {
-  analyze: "An interactive graph with a per-layer inspector, compiler pre-flight for each target, and a hardware-fit score for 21 edge accelerators.",
-  optimize: "Ranked fixes with estimated latency and size impact, bottleneck investigation, a Pareto search and on-device benchmarks.",
-  ship: "Format conversion, ready-to-run TensorRT, HailoRT and RKNN scripts, a deployment agent, fleet simulation and a model registry.",
+  decide: "State your streams, FPS, latency, power and budget. See which edge setups pass, how many units each site needs, and the cost per stream per month, with sources.",
+  understand: "An interactive graph with a per-layer inspector, roofline detail for 21 edge accelerators, and per-layer quantization sensitivity.",
+  fit: "Compiler pre-flight per target with undoable fixes, ranked recommendations, a Pareto search, conversion kits and TensorRT, HailoRT and RKNN scripts.",
+  verify: "Run the model on this device with onnxruntime-web and compare against the estimate.",
+  labs: "Experimental tools: bottleneck investigation, a deployment agent, fleet simulation and a model registry.",
 };
 
 /** Imperative handle a shell can use to drive the app (e.g. native menus). */
@@ -379,7 +381,7 @@ export function App({
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14 }}>
-              {TOOL_GROUPS.filter((g) => g.id !== "copilot").map((g, i) => (
+              {TOOL_GROUPS.filter((g) => g.id !== "copilot" && g.id !== "labs").map((g, i) => (
                 <div key={g.id} style={{ padding: 18, border: `1px solid ${t.bdr}`, borderRadius: 12, background: t.bg1, display: "flex", flexDirection: "column", gap: 9 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span style={{ width: 30, height: 30, borderRadius: 8, background: t.bg2, color: t.acc, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={g.id} size={16} /></span>

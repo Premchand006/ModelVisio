@@ -297,8 +297,12 @@ function VerdictCard({ v, unit, perf, req, opts, pareto, open, onToggle, onPrice
           </span>}
         </span>
         <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: SP[2], fontSize: FS.label, color: t.t2 }}>
-          {v.fps.source !== "none" && <span style={NUM}>{fps(v.fps.low)}–<b style={{ color: t.t0 }}>{fps(v.fps.mid)}</b>–{fps(v.fps.high)} FPS</span>}
-          <SourceBadge source={v.fps.source} />
+          {v.fps.source !== "none" && (v.fps.low === v.fps.high
+            ? <span style={NUM}><b style={{ color: t.t0 }}>{fps(v.fps.mid)}</b> FPS</span>
+            : <span style={NUM}>{fps(v.fps.low)}–<b style={{ color: t.t0 }}>{fps(v.fps.mid)}</b>–{fps(v.fps.high)} FPS</span>)}
+          {perf.host?.bound
+            ? <span style={{ fontSize: FS.label, color: t.wrn, border: `1px solid ${t.wrn}55`, borderRadius: 4, padding: "0 6px", whiteSpace: "nowrap" }} title="The host CPU caps this unit below the accelerator (assumed per-frame costs)">Host-limited</span>
+            : <SourceBadge source={v.fps.source} />}
           {sized && <span style={NUM}>{v.k} unit{v.k === 1 ? "" : "s"}</span>}
           {sized && <span style={NUM}>{num(v.headroom, 1)}× headroom</span>}
           {pareto && <span style={{ color: t.acc }} title="No cheaper setup has as much headroom">More headroom for the money</span>}
