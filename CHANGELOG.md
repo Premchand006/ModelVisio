@@ -35,6 +35,13 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   Coral, OpenVINO) it checks the class count against the model's names and your label list, the input
   preprocessing, static input size, unsupported ops, where NMS runs, the INT8 calibration set and
   quantization-sensitive layers, and gives the Ultralytics export command for that target.
+- **Conversion diagnosis** under Verify: drop in the per-layer accuracy report your converter
+  already makes (RKNN-Toolkit2 error_analysis.txt, Polygraphy results.json comparing ONNX Runtime and
+  TensorRT, or a per-layer SNR / cosine table such as Hailo's noise analysis) and see the likely
+  cause (input preprocessing, a quantization range problem at a few layers, error building up, or
+  post-processing), the fix, and the graph coloured by how far each layer drifted.
+- **Decision report**: open a printable report of the decision or copy a share link. The link holds
+  the results only, never the model.
 - The app's tools are regrouped into one path: Decide, Understand, Fit & deploy, Verify, plus Labs
   for the experimental tools.
 - **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson
