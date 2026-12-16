@@ -7,6 +7,25 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
 
 ### Added
 
+- **Decision engine (core, not yet in the UI).** Picks edge hardware by pass/fail gates (memory,
+  compile, latency, throughput, power, budget, streams), then ranks the units that pass by total cost
+  of ownership: hardware with import duty and tax, energy, and integration shared across sites. It
+  reports how many units each site needs, the cost per stream per month, units that are close (and
+  how much more FPS they need), the cost-vs-headroom Pareto front, the fleet size at which the
+  cheapest option changes, stale prices, and the formula and sources behind every number.
+- An adapter that runs the engine on a parsed model, with FPS ranges and source badges (measured,
+  calibrated, datasheet, guess).
+
+### Changed
+
+- **Roofline estimates.** Peak activation memory now counts tensors kept alive by skip connections.
+  Activation traffic skips the intermediates that compilers fuse (Conv+BN+Act, Conv+Add+Act), which
+  raises estimates for DRAM-bound devices by about 15–23% on the demo model. A batched throughput
+  figure sits beside the batch-1 one.
+- The workload type (classifier, detector, transformer) is read from the graph only. ResNet-style
+  classifiers were classed as detectors, and renaming a file could change the result.
+- Devices with no operator rules show op coverage as "Not checked" instead of 100%.
+
 - **Search and social discoverability for the website.** The page now ships crawlable landing
   content (features, supported formats and an FAQ) for search engines, AI answer engines and
   link previews that don't run JavaScript. The app replaces it as soon as it loads.
