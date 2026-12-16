@@ -89,6 +89,7 @@ export function* onnxStream(input: ArrayBuffer | Uint8Array, opts: ParseOptions 
     sizeBytes: bytes.byteLength,
     producer: decoded.producer_name || undefined,
     irVersion: decoded.ir_version != null ? num(decoded.ir_version) : undefined,
+    metadata: metadataOf(decoded.metadata_props),
   };
   const nodes = graph.node ?? [];
   if (chunks.enabled) {
@@ -280,6 +281,7 @@ export function* onnxStream(input: ArrayBuffer | Uint8Array, opts: ParseOptions 
     edges,
     producer: header.producer,
     irVersion: header.irVersion,
+    metadata: header.metadata,
     ...(notes.length ? { notes } : {}),
   };
   if (chunks.enabled) yield chunks.finish(model);
@@ -329,3 +331,10 @@ function cleanShape(s: Shape | undefined): number[] {
 }
 
 export { numArr };
+
+/** ONNX metadata_props as a plain map (Ultralytics writes names, task, imgsz, stride…); undefined when empty. */
+function metadataOf(props: { key?: string; value?: string }[] | undefined): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  for (const p of props ?? []) if (p.key) out[p.key] = p.value ?? "";
+  return Object.keys(out).length ? out : undefined;
+}

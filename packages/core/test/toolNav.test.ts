@@ -17,7 +17,7 @@ describe("tool groups", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.sort()).toEqual([
       "advisor", "agent", "bench", "chat", "compiler", "convert", "decide", "deploy", "fleet",
-      "hardware", "inspector", "investigate", "optimize", "quant", "registry",
+      "hardware", "inspector", "investigate", "optimize", "preflight", "quant", "registry",
     ]);
   });
 

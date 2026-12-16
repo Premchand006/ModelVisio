@@ -17,6 +17,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     { id: "quant", label: "Quant", desc: "Per-layer INT8/INT4 sensitivity and a mixed-precision plan" },
   ] },
   { id: "fit", label: "Fit & deploy", tools: [
+    { id: "preflight", label: "Pre-flight", desc: "Checklist per target: class count, input contract, static shapes, ops, NMS layout, calibration, and the export command" },
     { id: "compiler", label: "Compiler", desc: "Op-support checks per target, with auto-fixes you can undo" },
     { id: "advisor", label: "Advisor", desc: "Ranked, device-specific recommendations with latency and size impact" },
     { id: "optimize", label: "Search", desc: "Pareto search over device, runtime, precision, fixes and input size" },

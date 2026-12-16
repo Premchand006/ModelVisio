@@ -50,6 +50,7 @@ const Inspector = lazyNamed(() => import("./components/Inspector"), "Inspector")
 const CompilerChecker = lazyNamed(() => import("./components/CompilerChecker"), "CompilerChecker");
 const HWReport = lazyNamed(() => import("./components/HWReport"), "HWReport");
 const Decide = lazyNamed(() => import("./components/decide/Decide"), "Decide");
+const Preflight = lazyNamed(() => import("./components/preflight/Preflight"), "Preflight");
 const Converter = lazyNamed(() => import("./components/Converter"), "Converter");
 const DeployRecipe = lazyNamed(() => import("./components/DeployRecipe"), "DeployRecipe");
 const Chat = lazyNamed(() => import("./components/Chat"), "Chat");
@@ -452,6 +453,7 @@ export function App({
                 <Suspense fallback={<div role="status" style={{ fontSize: 11.5, color: t.t2, padding: 6 }}>Loading…</div>}>
                 {streamProg && sideTab === "parsing" && <div style={{ fontSize: 11.5, color: t.t2, lineHeight: 1.6, padding: 6 }}>Parsing… {streamProg.pct}%. This panel opens once the whole model has loaded; the Inspector works now.</div>}
                 {sideTab === "decide" && <Decide model={model} />}
+                {sideTab === "preflight" && <Preflight model={model} />}
                 {sideTab === "inspector" && <Inspector layer={sel} model={model} />}
                 {sideTab === "compiler" && <CompilerChecker model={model} onApplyFix={onApplyFix} onUndo={onUndoFix} undoDepth={fixUndo.length} />}
                 {sideTab === "hardware" && <HWReport model={model} />}
