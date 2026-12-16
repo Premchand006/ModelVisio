@@ -67,13 +67,27 @@ export type DeviceSpec = {
    *  the roofline uses the utilization IMPLIED by this datapoint instead of the
    *  generic estimate, and the UI marks the result "calibrated". refOps = 2×MACs
    *  of the reference network (ResNet-50 INT8 ≈ 8.2 GFLOP-ops). */
-  measured?: { workload: "cnnCls" | "cnnDet" | "transformer"; fps: number; refOps: number; precision: Precision; note: string };
+  measured?: Anchor;
+  /** Further anchors, one per workload class, used the same way as `measured`.
+   *  Every anchor's figure is excluded from the back-test's error statistics. */
+  anchors?: Anchor[];
   formFactor: string;
   hostDependency: boolean;       // USB/M.2/PCIe coprocessor needs a host
   eol?: boolean;
   conf: "V" | "B" | "M" | "?";
   notes?: string;
   src: string[];
+};
+
+/** A measured benchmark that sets a device's utilization for one workload class. */
+export type Anchor = {
+  workload: "cnnCls" | "cnnDet" | "transformer"; fps: number; refOps: number; precision: Precision; note: string;
+  /** Share of the device's compute the measurement used (RK3588 single NPU core = 1/3). */
+  coreFraction?: number;
+  /** Reference network (a truth/zoo key). When set, calibration solves the roofline on it exactly. */
+  refModel?: string;
+  /** Batch size of the measurement: 1 = one frame at a time; > 1 = batched throughput. */
+  batch?: number;
 };
 
 // Standard utilization profile for mature, well-supported toolchains.
@@ -94,33 +108,45 @@ export const HW: DeviceSpec[] = [
     toolchain: ["TensorRT", "cuDNN", "CUDA"], fmts: ["ONNX", "TensorRT", "PyTorch"],
     quant: { int8Only: false, perChannel: true, mixedPrecision: true },
     cpuFallback: "graceful", dispatchMs: 0.15, util: U_STD,
-    measured: { workload: "cnnCls", fps: 6424, refOps: 8.2e9, precision: "int8", note: "MLPerf Inference v3.1 closed-edge ResNet-50 offline" },
+    measured: { workload: "cnnCls", fps: 6423.63, refOps: 8.18e9, precision: "int8", refModel: "resnet50", batch: 8, note: "MLPerf Inference v3.1 closed-edge ResNet-50 Offline, 6,423.63 samples/s (developer.nvidia.com/embedded/jetson-benchmarks)" },
     formFactor: "SoM", hostDependency: false, conf: "M",
     src: ["MLPerf Inference v3.1 closed-edge ResNet-50 ~6,424 fps → ~51 achieved INT8 TOPS (~37% of 137 dense)", "developer.nvidia.com/embedded/jetson-benchmarks"],
   },
   {
     id: "orin_nx", n: "NVIDIA Jetson Orin NX 16GB", v: "NVIDIA",
-    peak: { int8: 100, sparseInt8: 100, fp16: 3.7 },
+    peak: { int8: 50, sparseInt8: 100, fp16: 3.7 },
     ramGB: 16, memType: "LPDDR5", bandwidthGBs: 102, bwConf: "V",
     power: { typ: 20, max: 25 }, priceUSD: 699,
     toolchain: ["TensorRT", "cuDNN", "CUDA"], fmts: ["ONNX", "TensorRT", "PyTorch"],
     quant: { int8Only: false, perChannel: true, mixedPrecision: true },
     cpuFallback: "graceful", dispatchMs: 0.2, util: U_STD,
     formFactor: "SoM", hostDependency: false, conf: "M",
-    notes: "157 TOPS in JetPack 6.2 'super' mode.",
-    src: ["NVIDIA Jetson datasheet; 100 TOPS (157 super); MLPerf-class ResNet-50 ~2,640 fps"],
+    notes: "NVIDIA's 100 TOPS (157 in JetPack 6.2 'super' mode) is the 2:4 sparse INT8 figure; the roofline uses the dense half, as for AGX Orin.",
+    src: ["NVIDIA Jetson Orin datasheet: 100 sparse INT8 TOPS, 102 GB/s", "MLPerf Inference v3.1 Offline ResNet-50 2,640.51 samples/s (developer.nvidia.com/embedded/jetson-benchmarks)"],
   },
   {
-    id: "orin_nano", n: "NVIDIA Jetson Orin Nano", v: "NVIDIA",
-    peak: { int8: 40, sparseInt8: 67, fp16: 1.3 },
+    id: "orin_nano", n: "NVIDIA Jetson Orin Nano 8GB", v: "NVIDIA",
+    peak: { int8: 20, sparseInt8: 40, fp16: 1.3 },
     ramGB: 8, memType: "LPDDR5", bandwidthGBs: 68, bwConf: "V",
     power: { typ: 12, max: 15 }, priceUSD: 249,
     toolchain: ["TensorRT", "cuDNN", "CUDA"], fmts: ["ONNX", "TensorRT", "PyTorch"],
     quant: { int8Only: false, perChannel: true, mixedPrecision: true },
     cpuFallback: "graceful", dispatchMs: 0.25, util: U_STD,
     formFactor: "SoM", hostDependency: false, conf: "V",
-    notes: "Super mode (JetPack 6.2): 67 sparse TOPS, 102 GB/s, $249 devkit.",
-    src: ["NVIDIA Jetson Orin Nano datasheet; 40 TOPS / 68 GB/s (67 TOPS / 102 GB/s super)"],
+    notes: "Original (pre-'super') power modes. NVIDIA's 40 TOPS is the 2:4 sparse INT8 figure; the roofline uses the dense half. See orin_nano_super for JetPack 6.2 MAXN SUPER.",
+    src: ["NVIDIA Jetson Orin Nano datasheet: 40 sparse INT8 TOPS / 68 GB/s"],
+  },
+  {
+    id: "orin_nano_super", n: "NVIDIA Jetson Orin Nano Super (8GB, MAXN SUPER)", v: "NVIDIA",
+    peak: { int8: 33.5, sparseInt8: 67, fp16: 2.1 },
+    ramGB: 8, memType: "LPDDR5", bandwidthGBs: 102, bwConf: "V",
+    power: { typ: 15, max: 25 }, priceUSD: 249,
+    toolchain: ["TensorRT", "cuDNN", "CUDA"], fmts: ["ONNX", "TensorRT", "PyTorch"],
+    quant: { int8Only: false, perChannel: true, mixedPrecision: true },
+    cpuFallback: "graceful", dispatchMs: 0.25, util: U_STD,
+    formFactor: "Dev kit / SoM", hostDependency: false, conf: "V",
+    notes: "JetPack 6.2 'super' mode of the Orin Nano 8GB. 67 TOPS is the 2:4 sparse INT8 figure; the roofline uses the dense half. No public ResNet/YOLOv8 benchmark was found, so FPS is an estimate.",
+    src: ["NVIDIA blog 2024-12-17 (blogs.nvidia.com/blog/jetson-generative-ai-supercomputer/): 67 TOPS, 102 GB/s, 'price is now $249'", "nvidia.com Orin Nano Super dev kit page: Power 7W-25W"],
   },
 
   // ── Google Coral Edge TPU (INT8-only; ~6.91 MiB param cache; severe
@@ -215,7 +241,7 @@ export const HW: DeviceSpec[] = [
     toolchain: ["HailoRT", "Dataflow Compiler"], fmts: ["ONNX", "TFLite", "HailoRT"],
     quant: { int8Only: true, perChannel: true, mixedPrecision: false },
     cpuFallback: "none", dispatchMs: 0.2, util: U_DATAFLOW,
-    measured: { workload: "cnnCls", fps: 1371, refOps: 8.2e9, precision: "int8", note: "Hailo AI SW Suite v2024-10 ResNet-50 (batch 8)" },
+    measured: { workload: "cnnCls", fps: 1371, refOps: 8.2e9, precision: "int8", refModel: "resnet50_v1", batch: 8, note: "Hailo AI SW Suite v2024-10 ResNet-50 (batch 8)" },
     formFactor: "M.2/mPCIe/PCIe", hostDependency: true, conf: "B",
     notes: "DRAM-free dataflow: weights resident on-chip. Official: ResNet-50 1,371 fps @3.7ms 375 FPS/W (~42% util); YOLOv5m-640 242 fps 45 FPS/W (~24% util). No external DRAM, but models larger than on-chip memory still run: the Dataflow Compiler splits them into contexts and pages weights from the host over PCIe, at a throughput cost (Hailo Model Zoo v2.20: YOLOv8m 66.9 fps at batch 1 vs 149 at batch 8).",
     src: ["Hailo AI SW Suite v2024-10 benchmark table; HailoRT log (1371.26 fps, 3.39 ms, 3.96 W)"],
@@ -242,6 +268,12 @@ export const HW: DeviceSpec[] = [
     toolchain: ["RKNN"], fmts: ["ONNX", "RKNN", "TFLite"],
     quant: { int8Only: false, perChannel: true, mixedPrecision: true },
     cpuFallback: "graceful", dispatchMs: 0.4, util: { cnnCls: 0.30, cnnDet: 0.20, transformer: 0.10 },
+    // One anchor per workload class from the RKNN Model Zoo (single NPU core).
+    // MobileNetV2, YOLOv8n and YOLOv8m from the same table stay held out to test them.
+    anchors: [
+      { workload: "cnnCls", fps: 112.5, refOps: 8.18e9, precision: "int8", coreFraction: 1 / 3, refModel: "resnet50", batch: 1, note: "RKNN Model Zoo 2.5.0: ResNet-50, RK3588 single core, 112.5 FPS" },
+      { workload: "cnnDet", fps: 38.6, refOps: 28.6e9, precision: "int8", coreFraction: 1 / 3, refModel: "yolov8s", batch: 1, note: "RKNN Model Zoo 2.5.0: YOLOv8s 640, RK3588 single core, 38.6 FPS" },
+    ],
     formFactor: "SoM/board", hostDependency: false, conf: "B",
     notes: "6 TOPS (3-core). ResNet18 ~244 fps @4.09ms; TinyLlama-1.1B ~10-15 tok/s. RKNN v1.x uses CPU fallback for SiLU (v2.0+ native).",
     src: ["Rockchip RK3588 TRM; community RKNN benchmarks (~19 GB/s LPDDR)"],

@@ -95,10 +95,10 @@
       "model": "resnet50_v1",
       "batch": 1,
       "measuredFps": 1372,
-      "predictedFps": 1083.4095,
-      "ratio": 0.7897,
-      "error": 0.2103,
-      "cover": 0.2664,
+      "predictedFps": 1105.712,
+      "ratio": 0.8059,
+      "error": 0.1941,
+      "cover": 0.2408,
       "gopsMismatch": 0.1054,
       "excluded": "calibration anchor"
     },
@@ -110,10 +110,10 @@
       "model": "resnet50_v1",
       "batch": 8,
       "measuredFps": 1372,
-      "predictedFps": 1336.8769,
-      "ratio": 0.9744,
-      "error": 0.0256,
-      "cover": 0.0263,
+      "predictedFps": 1371,
+      "ratio": 0.9993,
+      "error": 0.0007,
+      "cover": 0.0007,
       "gopsMismatch": 0.1054,
       "excluded": "calibration anchor"
     },
@@ -125,10 +125,10 @@
       "model": "resnet18",
       "batch": 1,
       "measuredFps": 2718,
-      "predictedFps": 1877.8197,
-      "ratio": 0.6909,
-      "error": 0.3091,
-      "cover": 0.4474,
+      "predictedFps": 1908.5068,
+      "ratio": 0.7022,
+      "error": 0.2978,
+      "cover": 0.4242,
       "gopsMismatch": -0.0033
     },
     {
@@ -139,10 +139,10 @@
       "model": "resnet18",
       "batch": 8,
       "measuredFps": 2718,
-      "predictedFps": 2796.9487,
-      "ratio": 1.029,
-      "error": 0.029,
-      "cover": 0.0282,
+      "predictedFps": 2865.5772,
+      "ratio": 1.0543,
+      "error": 0.0543,
+      "cover": 0.0515,
       "gopsMismatch": -0.0033,
       "excluded": "batched (reported, not used for u)"
     },
@@ -154,10 +154,10 @@
       "model": "mobilenet_v2",
       "batch": 1,
       "measuredFps": 2597,
-      "predictedFps": 3645.0727,
-      "ratio": 1.4036,
-      "error": 0.4036,
-      "cover": 0.2875,
+      "predictedFps": 3670.6861,
+      "ratio": 1.4134,
+      "error": 0.4134,
+      "cover": 0.2925,
       "gopsMismatch": -0.0298
     },
     {
@@ -168,10 +168,10 @@
       "model": "mobilenet_v2",
       "batch": 8,
       "measuredFps": 2597,
-      "predictedFps": 10066.1396,
-      "ratio": 3.8761,
-      "error": 2.8761,
-      "cover": 0.742,
+      "predictedFps": 10263.9232,
+      "ratio": 3.9522,
+      "error": 2.9522,
+      "cover": 0.747,
       "gopsMismatch": -0.0298,
       "excluded": "batched (reported, not used for u)"
     },
@@ -357,10 +357,10 @@
       "model": "mobilenet_v2",
       "batch": 1,
       "measuredFps": 458.8,
-      "predictedFps": 271.5711,
-      "ratio": 0.5919,
-      "error": 0.4081,
-      "cover": 0.6894
+      "predictedFps": 494.3737,
+      "ratio": 1.0775,
+      "error": 0.0775,
+      "cover": 0.072
     },
     {
       "id": "rk3588/resnet50/b1/RKNN",
@@ -370,10 +370,11 @@
       "model": "resnet50",
       "batch": 1,
       "measuredFps": 112.5,
-      "predictedFps": 56.9151,
-      "ratio": 0.5059,
-      "error": 0.4941,
-      "cover": 0.9766
+      "predictedFps": 112.5,
+      "ratio": 1,
+      "error": 0,
+      "cover": 0,
+      "excluded": "calibration anchor"
     },
     {
       "id": "rk3588/yolov8n/b1/RKNN",
@@ -383,10 +384,10 @@
       "model": "yolov8n",
       "batch": 1,
       "measuredFps": 76.3,
-      "predictedFps": 31.0093,
-      "ratio": 0.4064,
-      "error": 0.5936,
-      "cover": 1.4606
+      "predictedFps": 105.923,
+      "ratio": 1.3882,
+      "error": 0.3882,
+      "cover": 0.2797
     },
     {
       "id": "rk3588/yolov8s/b1/RKNN",
@@ -396,10 +397,11 @@
       "model": "yolov8s",
       "batch": 1,
       "measuredFps": 38.6,
-      "predictedFps": 11.0799,
-      "ratio": 0.287,
-      "error": 0.713,
-      "cover": 2.4838
+      "predictedFps": 38.6,
+      "ratio": 1,
+      "error": 0,
+      "cover": 0,
+      "excluded": "calibration anchor"
     },
     {
       "id": "rk3588/yolov8m/b1/RKNN",
@@ -409,10 +411,10 @@
       "model": "yolov8m",
       "batch": 1,
       "measuredFps": 16.3,
-      "predictedFps": 4.3543,
-      "ratio": 0.2671,
-      "error": 0.7329,
-      "cover": 2.7435
+      "predictedFps": 15.2718,
+      "ratio": 0.9369,
+      "error": 0.0631,
+      "cover": 0.0673
     },
     {
       "id": "rb6/yolov8n/b1/TFLite",
@@ -478,6 +480,47 @@
       "ratio": 3.8736,
       "error": 2.8736,
       "cover": 0.7418
+    },
+    {
+      "id": "agx_orin/resnet50/b1/TensorRT",
+      "source": "NVIDIA Jetson Benchmarks (MLPerf Inference v3.1)",
+      "vendor": "NVIDIA",
+      "device": "agx_orin",
+      "model": "resnet50",
+      "batch": 1,
+      "measuredFps": 1562.5,
+      "predictedFps": 1219.3442,
+      "ratio": 0.7804,
+      "error": 0.2196,
+      "cover": 0.2814
+    },
+    {
+      "id": "agx_orin/resnet50/b8/TensorRT",
+      "source": "NVIDIA Jetson Benchmarks (MLPerf Inference v3.1)",
+      "vendor": "NVIDIA",
+      "device": "agx_orin",
+      "model": "resnet50",
+      "batch": 8,
+      "measuredFps": 6423.63,
+      "predictedFps": 2246.8365,
+      "ratio": 0.3498,
+      "error": 0.6502,
+      "cover": 1.859,
+      "excluded": "calibration anchor"
+    },
+    {
+      "id": "orin_nx/resnet50/b8/TensorRT",
+      "source": "NVIDIA Jetson Benchmarks (MLPerf Inference v3.1)",
+      "vendor": "NVIDIA",
+      "device": "orin_nx",
+      "model": "resnet50",
+      "batch": 8,
+      "measuredFps": 2640.51,
+      "predictedFps": 1051.0241,
+      "ratio": 0.398,
+      "error": 0.602,
+      "cover": 1.5123,
+      "excluded": "batched (reported, not used for u)"
     }
   ],
   "vendors": {
@@ -493,10 +536,19 @@
     "Hailo": {
       "vendor": "Hailo",
       "n": 11,
-      "medianError": 0.4036,
+      "medianError": 0.4134,
       "p80Error": 0.5531,
       "medianRatio": 0.9365,
       "u": 0.7653,
+      "killed": false
+    },
+    "NVIDIA": {
+      "vendor": "NVIDIA",
+      "n": 1,
+      "medianError": 0.2196,
+      "p80Error": 0.2196,
+      "medianRatio": 0.7804,
+      "u": 0.5,
       "killed": false
     },
     "Qualcomm": {
@@ -510,12 +562,12 @@
     },
     "Rockchip": {
       "vendor": "Rockchip",
-      "n": 5,
-      "medianError": 0.5936,
-      "p80Error": 0.713,
-      "medianRatio": 0.4064,
-      "u": 0.95,
-      "killed": true
+      "n": 3,
+      "medianError": 0.0775,
+      "p80Error": 0.3882,
+      "medianRatio": 1.0775,
+      "u": 0.5,
+      "killed": false
     }
   }
 }

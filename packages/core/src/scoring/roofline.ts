@@ -15,6 +15,7 @@
 
 import { normOp, type Model, type ModelLayer } from "@modelvisio/parsers";
 import { BYTES, type DeviceSpec, type Precision, type Util } from "../data/hardware";
+import { ZOO, type ZooKey } from "../truth/zoo";
 
 export type WorkloadClass = "cnnCls" | "cnnDet" | "transformer";
 
@@ -254,27 +255,49 @@ export function utilFor(wc: WorkloadClass, u: Util): number {
 }
 
 /**
- * Utilization for a device+workload, CALIBRATED from a measured benchmark anchor
- * when one exists for that workload class (else the generic estimate). The
- * implied utilization is achieved_ops / peak_ops = fps·refOps / peakTOPS.
+ * Utilization for a device + workload, CALIBRATED from a measured anchor for
+ * that workload class when one exists (else the generic estimate).
  *
- * Note: the public anchors are achievable-THROUGHPUT figures (MLPerf offline /
- * Hailo batched), so the implied factor reflects max sustained utilization, not
- * batch-1 latency. The FPS estimate is throughput-oriented and the anchor's
- * batched/offline nature is disclosed in the UI's "Calibration source" line. If
- * the implied value is outside a sane band [0.08, 0.6] the calibration is
- * REJECTED and we fall back to the generic estimate (calibrated:false).
+ * An anchor that names its reference network (`refModel`) is solved exactly:
+ * the roofline runs on that network at the anchor's batch size and util is
+ * whatever makes it reproduce the measured FPS:
+ *     util = ideal_time / (1/fps − dispatch)
+ * so the model always predicts its own anchor, whether the reference run is
+ * compute- or memory-bound. An anchor without a reference network falls back
+ * to achieved_ops / peak_ops (assumes compute-bound). Values outside a sane
+ * band are REJECTED and the generic estimate is used (calibrated: false).
  */
+const calCache = new WeakMap<DeviceSpec, Map<WorkloadClass, { util: number; calibrated: boolean; note?: string }>>();
 export function calibratedUtil(dev: DeviceSpec, wc: WorkloadClass): { util: number; calibrated: boolean; note?: string } {
-  const m = dev.measured;
-  if (m && m.workload === wc) {
-    const peak = (dev.peak.int8 ?? dev.peak.fp16 ?? 0) * 1e12;
-    if (peak > 0) {
-      const implied = (m.fps * m.refOps) / peak;
-      if (implied >= 0.08 && implied <= 0.6) return { util: implied, calibrated: true, note: m.note };
+  const memo = calCache.get(dev) ?? calCache.set(dev, new Map()).get(dev)!;
+  const hit = memo.get(wc);
+  if (hit) return hit;
+  let out: { util: number; calibrated: boolean; note?: string } = { util: utilFor(wc, dev.util), calibrated: false };
+  for (const m of [dev.measured, ...(dev.anchors ?? [])]) {
+    if (!m || m.workload !== wc) continue;
+    const frac = m.coreFraction ?? 1;
+    const ref = m.refModel && m.refModel in ZOO ? ZOO[m.refModel as ZooKey]() : null;
+    let implied: number;
+    if (ref) {
+      const asRun = frac === 1 ? dev : { ...dev, peak: scalePeak(dev.peak, frac) };
+      const t = idealTimes(ref, asRun);
+      const batched = (m.batch ?? 1) > 1;
+      const denom = 1 / m.fps - dev.dispatchMs / 1000 / (batched ? THROUGHPUT_BATCH : 1);
+      implied = denom > 0 ? (batched ? t.idealBatchSec : t.idealSec) / denom : NaN;
+    } else {
+      const peak = (dev.peak.int8 ?? dev.peak.fp16 ?? 0) * 1e12 * frac;
+      implied = peak > 0 ? (m.fps * m.refOps) / peak : NaN;
     }
+    if (implied >= 0.05 && implied <= 1) { out = { util: implied, calibrated: true, note: m.note }; break; }
   }
-  return { util: utilFor(wc, dev.util), calibrated: false };
+  memo.set(wc, out);
+  return out;
+}
+
+/** Peak compute scaled to a fraction of the device (one NPU core of three, …). */
+export function scalePeak(peak: DeviceSpec["peak"], f: number): DeviceSpec["peak"] {
+  const sc = (n?: number) => (n == null ? n : n * f);
+  return { int4: sc(peak.int4), int8: sc(peak.int8), fp16: sc(peak.fp16), bf16: sc(peak.bf16), fp32: sc(peak.fp32), sparseInt8: sc(peak.sparseInt8) };
 }
 
 export type ModelCompute = {
@@ -335,36 +358,36 @@ export type Roofline = {
  * offline, Hailo batch 8), so batch-1 is still optimistic on those devices.
  * The back-test's per-vendor uncertainty (Pillar B) is what bounds that error.
  */
-export function estimateRoofline(model: Model, dev: DeviceSpec): Roofline {
+/** Un-derated per-frame time at batch 1 and at THROUGHPUT_BATCH, plus totals. */
+export function idealTimes(model: Pick<Model, "layers">, dev: DeviceSpec) {
   const prec = pickPrecision(dev);
   const bpe = BYTES[prec];
   const peak = peakOpsPerSec(dev, prec);          // ops/s
   const bw = dev.bandwidthGBs * 1e9;              // bytes/s
   const onchip = dev.memType === "onchip";
-  const workload = classifyWorkload(model);
-  const cal = calibratedUtil(dev, workload);
-  const u = cal.util;
   const fused = fusedTensors(model);
   const B = THROUGHPUT_BATCH;
-
-  let idealSec = 0;       // batch 1, per frame
-  let idealBatchSec = 0;  // batch B, per frame
-  let totalOps = 0;
-  let totalBytes = 0;
-
+  let idealSec = 0, idealBatchSec = 0, totalOps = 0, totalBytes = 0;
   for (const l of model.layers) {
     const ops = l.flops || l.macs * 2;
     const actBytes = trafficElems(l, fused) * bpe;
     const weightBytes = onchip ? 0 : l.params * bpe;   // resident on dataflow parts
     const bytes = actBytes + weightBytes;
-
     const tCompute = ops / peak;
     idealSec += Math.max(tCompute, bytes / bw);
     idealBatchSec += Math.max(tCompute, (actBytes + weightBytes / B) / bw);
-
     totalOps += ops;
     totalBytes += bytes;
   }
+  return { prec, peak, bw, idealSec, idealBatchSec, totalOps, totalBytes };
+}
+
+export function estimateRoofline(model: Model, dev: DeviceSpec): Roofline {
+  const workload = classifyWorkload(model);
+  const cal = calibratedUtil(dev, workload);
+  const u = cal.util;
+  const B = THROUGHPUT_BATCH;
+  const { prec, peak, bw, idealSec, idealBatchSec, totalOps, totalBytes } = idealTimes(model, dev);
 
   const idealMs = idealSec * 1000;
   const realSec = idealSec / u + dev.dispatchMs / 1000;

@@ -16,8 +16,7 @@ describe("Decide screen", () => {
     const html = render(h(Decide, { model: demoModel, today: "2026-12-16" }));
     expect(html).toContain("Which setup should run this model?");
     expect(html).toContain("Add a price to compare");   // Jetson / Radxa / Coral have unpriced parts
-    expect(html).toContain("Measure first");            // Rockchip is killed by the back-test
-    expect(html).toMatch(/Passes|Fails|Close|Measure/);
+    expect(html).toMatch(/Passes|Unchecked|Fails|Close|Measure/);
     expect(html).toContain("Data version 2026-12-16");
   });
 

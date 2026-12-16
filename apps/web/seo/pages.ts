@@ -5,6 +5,15 @@
 // Pure functions: no Node or DOM APIs.
 
 import { HW, type DeviceSpec } from "@modelvisio/core/hardware";
+import { calibratedUtil } from "@modelvisio/core/scoring";
+
+/** The anchor that actually calibrates the device (one the roofline can reproduce), if any. */
+const calibration = (d: DeviceSpec) => {
+  for (const a of [d.measured, ...(d.anchors ?? [])]) {
+    if (a && calibratedUtil(d, a.workload).calibrated) return a;
+  }
+  return undefined;
+};
 import { FIXES } from "@modelvisio/core/fixes";
 import { FORMAT_SUPPORT } from "@modelvisio/parsers/formats";
 import { COMPAT_RULE_OPS } from "@modelvisio/parsers/compat";
@@ -149,7 +158,7 @@ function acceleratorsPage(): SeoPage {
     const int8 = d.peak.int8 ?? 0;
     const ridge = d.bandwidthGBs > 0 ? (int8 * 1000) / d.bandwidthGBs : 0;
     const mem = d.ramGB > 0 ? `${fmtNum(d.ramGB)} GB ${d.memType}` : d.sramMB ? `On-chip (${fmtNum(d.sramMB, 2)} MB)` : "On-chip";
-    const flags = [d.measured ? '<span class="tag ok">calibrated</span>' : "", d.eol ? '<span class="tag wrn">end of life</span>' : ""].filter(Boolean).join(" ");
+    const flags = [calibration(d) ? '<span class="tag ok">calibrated</span>' : "", d.eol ? '<span class="tag wrn">end of life</span>' : ""].filter(Boolean).join(" ");
     return `<tr><td><strong>${esc(d.n)}</strong> ${flags}<br /><span class="muted">${esc(d.formFactor)}</span></td>`
       + `<td class="num">${fmtNum(int8)}${d.peak.sparseInt8 && d.peak.sparseInt8 !== int8 ? `<br /><span class="muted">${fmtNum(d.peak.sparseInt8)} sparse</span>` : ""}</td>`
       + `<td>${esc(mem)}</td><td class="num">${fmtNum(d.bandwidthGBs)}${d.bwConf === "?" ? " <span class=\"muted\">est.</span>" : ""}</td>`
@@ -158,7 +167,7 @@ function acceleratorsPage(): SeoPage {
       + `<td>${esc(d.toolchain.join(", "))}<br /><span class="muted">${esc(d.fmts.join(", "))}</span></td>`
       + `<td class="muted">${esc(CONF[d.conf])}</td></tr>`;
   }).join("\n");
-  const calibrated = rows.filter((d) => d.measured);
+  const calibrated = rows.filter((d) => calibration(d));
   const sources = rows.map((d) => `<li><strong>${esc(d.n)}:</strong> ${esc(d.src.join("; "))}${d.notes ? ` <span class="muted">${esc(d.notes)}</span>` : ""}</li>`).join("\n");
   const fallbackRows = (Object.keys(FALLBACK) as DeviceSpec["cpuFallback"][]).map((k) => {
     const names = rows.filter((d) => d.cpuFallback === k).map((d) => d.n);
@@ -191,7 +200,7 @@ ${tableRows}
 <li><strong>Memory bandwidth.</strong> In the roofline model (Williams, Waterman and Patterson, 2009), a layer that does fewer operations per byte it moves than the device's ridge point is memory-bound. It runs at bandwidth × intensity, however many TOPS the chip has.${ex ? ` On the ${esc(ex.n)} the ridge point is about ${exRidge} ops/byte, so a layer needs that much arithmetic intensity to use the full ${fmtNum(ex.peak.int8 ?? 0)} TOPS.` : ""}</li>
 <li><strong>Utilization.</strong> Compilers rarely keep every MAC busy. ModelVisio assumes typical utilization per workload, for example ${pct(rows[0].util.cnnCls)} for CNN classification, ${pct(rows[0].util.cnnDet)} for detection and ${pct(rows[0].util.transformer)} for transformers on a mature toolchain.</li>
 </ul>
-<p>${calibrated.length ? `Where a published benchmark exists, utilization is calibrated from it instead: ${calibrated.map((d) => `${esc(d.n)} (${esc(d.measured!.note)})`).join("; ")}. Results for these devices are marked calibrated in the app.` : ""} All other devices use estimates and are labelled that way. A model whose memory footprint exceeds the device's memory scores at most 15 out of 100.</p>
+<p>${calibrated.length ? `Where a published benchmark exists, utilization is calibrated from it instead: ${calibrated.map((d) => `${esc(d.n)} (${esc(calibration(d)!.note)})`).join("; ")}. Results for these devices are marked calibrated in the app.` : ""} All other devices use estimates and are labelled that way. A model whose memory footprint exceeds the device's memory scores at most 15 out of 100.</p>
 
 <h2>What happens to unsupported ops</h2>
 <p>When the compiler meets an op the accelerator can't run, the device's fallback behaviour decides the cost:</p>

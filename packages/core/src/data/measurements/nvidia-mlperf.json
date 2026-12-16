@@ -1,0 +1,45 @@
+{
+  "source": {
+    "name": "NVIDIA Jetson Benchmarks (MLPerf Inference v3.1)",
+    "kind": "measured-vendor",
+    "urls": [
+      "https://developer.nvidia.com/embedded/jetson-benchmarks"
+    ],
+    "checked": "2026-12-16",
+    "version": "MLPerf Inference v3.1 closed edge; JetPack 5.1.1, TensorRT 8.5.2, CUDA 11.4",
+    "setup": "Table 'Jetson AGX Orin and Jetson Orin NX MLPerf v3.1 Results', row 'Image Classification ResNet'. Columns 'NVIDIA Jetson AGX Orin (TensorRT)': Single Stream Latency (ms), Offline (Samples/s); 'NVIDIA Jetson Orin NX': Offline (Samples/s). MLPerf ResNet-50 is v1.5 (stride on the 3x3 conv). Precision is not stated on the page; NVIDIA's closed-division ResNet-50 entries run INT8. MaxQ (power-limited) columns are not used."
+  },
+  "points": [
+    {
+      "model": "resnet50",
+      "device": "agx_orin",
+      "precision": "int8",
+      "runtime": "TensorRT",
+      "metric": "latency_ms",
+      "batch": 1,
+      "value": 0.64,
+      "notes": "MLPerf Single Stream latency."
+    },
+    {
+      "model": "resnet50",
+      "device": "agx_orin",
+      "precision": "int8",
+      "runtime": "TensorRT",
+      "metric": "fps",
+      "batch": 8,
+      "value": 6423.63,
+      "calibrationAnchor": true,
+      "notes": "MLPerf Offline; the device's calibration anchor. Offline batch size is chosen by the submitter."
+    },
+    {
+      "model": "resnet50",
+      "device": "orin_nx",
+      "precision": "int8",
+      "runtime": "TensorRT",
+      "metric": "fps",
+      "batch": 8,
+      "value": 2640.51,
+      "notes": "MLPerf Offline; batch size chosen by the submitter."
+    }
+  ]
+}

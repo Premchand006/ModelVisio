@@ -5,6 +5,9 @@
 // with `pnpm --filter @modelvisio/core test -- -u` and review the diff.
 import { describe, expect, it } from "vitest";
 import baseline from "../../src/data/backtest.json";
+import { HW } from "../../src/data/hardware";
+import { calibratedUtil, estimateRoofline, scalePeak } from "../../src/scoring/roofline";
+import { ZOO, type ZooKey } from "../../src/truth/zoo";
 import {
   backtestMarkdown, percentile, predictPoint, runBacktest, summarize,
   DEFAULT_U, MAX_U, MIN_U, type PointResult,
@@ -38,6 +41,31 @@ describe("back-test report", () => {
   it("matches the committed report (src/data/backtest.json, docs/backtest.md)", async () => {
     await expect(JSON.stringify(round(rep), null, 2) + "\n").toMatchFileSnapshot("../../src/data/backtest.json");
     await expect(backtestMarkdown(rep)).toMatchFileSnapshot("../../../../docs/backtest.md");
+  });
+});
+
+describe("calibration anchors", () => {
+  it("every anchor on a reference network either reproduces its own measurement or is rejected", () => {
+    const outcome: Record<string, string> = {};
+    for (const dev of HW) {
+      for (const a of [dev.measured, ...(dev.anchors ?? [])]) {
+        if (!a?.refModel) continue;
+        const cal = calibratedUtil(dev, a.workload);
+        const asRun = a.coreFraction ? { ...dev, peak: scalePeak(dev.peak, a.coreFraction), measured: undefined, anchors: [{ ...a, coreFraction: 1 }] } : dev;
+        const r = estimateRoofline(ZOO[a.refModel as ZooKey](), asRun);
+        const got = (a.batch ?? 1) > 1 ? r.throughputFps : r.fps;
+        if (cal.calibrated) expect(got / a.fps, `${dev.id} ${a.refModel}`).toBeCloseTo(1, 6);
+        outcome[`${dev.id}/${a.refModel}`] = cal.calibrated ? "reproduced" : "rejected";
+      }
+    }
+    // AGX Orin's MLPerf Offline figure needs more than 100% of the roofline's
+    // DRAM-bound ideal: our traffic model ignores GPU caches. Rejected, not faked.
+    expect(outcome).toEqual({
+      "agx_orin/resnet50": "rejected",
+      "hailo8/resnet50_v1": "reproduced",
+      "rk3588/resnet50": "reproduced",
+      "rk3588/yolov8s": "reproduced",
+    });
   });
 });
 

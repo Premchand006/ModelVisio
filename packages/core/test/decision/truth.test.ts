@@ -66,15 +66,23 @@ describe("source priority", () => {
 });
 
 describe("back-test drives uncertainty and the kill rule", () => {
-  it("Rockchip is killed by the committed back-test: no estimate for an unknown model", () => {
-    expect(BACKTEST_VENDORS.Rockchip.killed).toBe(true);
-    const p = perfForUnit(demoModel, RK);
+  // The kill path is tested with an injected vendor result, so it stays covered
+  // whatever the committed back-test currently says about any real vendor.
+  const KILLED = { Rockchip: { n: 5, u: 0.95, killed: true, medianError: 0.59 } };
+
+  it("a vendor the back-test killed gets no estimate for an unknown model", () => {
+    const p = perfForUnit(demoModel, RK, { vendors: KILLED });
     expect(p.fps.source).toBe("none");
-    expect(p.fpsNote).toMatch(/Rockchip/);
+    expect(p.fpsNote).toMatch(/Rockchip were off by 59%/);
+  });
+
+  it("with its anchors, the committed back-test no longer kills Rockchip", () => {
+    expect(BACKTEST_VENDORS.Rockchip.killed).toBe(false);
+    expect(perfForUnit(demoModel, RK).fps.source).not.toBe("none");
   });
 
   it("a no-estimate unit is listed to measure, never costed or ranked", () => {
-    const d = decide([RK, ORIN_NANO_SUPER], [perfForUnit(demoModel, RK), perfForUnit(demoModel, ORIN_NANO_SUPER)], CASE_A, OPTS);
+    const d = decide([RK, ORIN_NANO_SUPER], [perfForUnit(demoModel, RK, { vendors: KILLED }), perfForUnit(demoModel, ORIN_NANO_SUPER)], CASE_A, OPTS);
     expect(d.noEstimate.map((v) => v.unitId)).toEqual(["rock5b"]);
     expect(d.passing.map((v) => v.unitId)).not.toContain("rock5b");
     const v = d.noEstimate[0];
@@ -85,7 +93,7 @@ describe("back-test drives uncertainty and the kill rule", () => {
   });
 
   it("a no-estimate unit that cannot compile is still failed", () => {
-    const p = { ...perfForUnit(demoModel, RK), compile: { status: "fail" as const, note: "x" } };
+    const p = { ...perfForUnit(demoModel, RK, { vendors: KILLED }), compile: { status: "fail" as const, note: "x" } };
     const d = decide([RK], [p], CASE_A, OPTS);
     expect(d.failing.compile?.[0].unitId).toBe("rock5b");
     expect(d.noEstimate).toEqual([]);

@@ -31,22 +31,21 @@ describe("unpriced units and user price overrides (C7)", () => {
   it("units with an unpriced line are gated but not ranked; a user price brings them in", () => {
     const req = { ...DEFAULT_REQUIREMENT, streams: 1, fpsPerStream: 10 };
     const d = decide(UNITS, perfsForUnits(demoModel, UNITS), req, OPTS);
-    const orin = d.verdicts.find((v) => v.unitId === "jetson-orin-nano-super")!;
-    expect(orin.unpricedParts).toEqual(["Jetson Orin Nano Super Developer Kit", "NVMe SSD 256GB"]);
-    expect(Number.isNaN(orin.tco.total)).toBe(true);
-    expect(d.unpriced.map((v) => v.unitId)).toContain("jetson-orin-nano-super");
-    expect(d.passing.map((v) => v.unitId)).not.toContain("jetson-orin-nano-super");
+    const agx = d.verdicts.find((v) => v.unitId === "jetson-agx-orin-64")!;
+    expect(agx.unpricedParts).toEqual(["Jetson AGX Orin 64GB Developer Kit"]);
+    expect(Number.isNaN(agx.tco.total)).toBe(true);
+    expect(d.unpriced.map((v) => v.unitId)).toContain("jetson-agx-orin-64");
+    expect(d.passing.map((v) => v.unitId)).not.toContain("jetson-agx-orin-64");
 
     const priced = applyPriceOverrides(UNITS, [
-      { unitId: "jetson-orin-nano-super", part: "Jetson Orin Nano Super Developer Kit", amount: 249, currency: "USD" },
-      { unitId: "jetson-orin-nano-super", part: "NVMe SSD 256GB", amount: 30, currency: "USD" },
+      { unitId: "jetson-agx-orin-64", part: "Jetson AGX Orin 64GB Developer Kit", amount: 1999, currency: "USD" },
     ], OPTS.today);
     const d2 = decide(priced, perfsForUnits(demoModel, priced), req, OPTS);
-    const v2 = d2.verdicts.find((v) => v.unitId === "jetson-orin-nano-super")!;
+    const v2 = d2.verdicts.find((v) => v.unitId === "jetson-agx-orin-64")!;
     expect(v2.unpricedParts).toEqual([]);
-    expect(v2.tco.capex).toBe(279);
+    expect(v2.tco.capex).toBe(1999);
     expect(v2.stalePrices).toEqual([]);
-    expect(d2.passing.map((v) => v.unitId)).toContain("jetson-orin-nano-super");
+    expect(d2.passing.map((v) => v.unitId)).toContain("jetson-agx-orin-64");
   });
 
   it("a budget on an unpriced unit is unchecked, not failed", () => {

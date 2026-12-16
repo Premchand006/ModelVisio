@@ -18,12 +18,14 @@ describe("perfForUnit: model + unit → engine input", () => {
   });
 
   it("badges a device with a measured anchor for this workload 'calibrated'", () => {
-    // AGX Orin's anchor is ResNet-50 (cnnCls); a classifier-shaped model uses it.
+    // A classifier-shaped model uses a device's cnnCls anchor.
     const L = (p: Partial<ModelLayer>): ModelLayer => ({ id: 0, name: "l", type: "", op: "Conv", shape: "", dt: "float32", params: 0, flops: 0, macs: 0, mem: 0, group: "backbone", ins: [], outs: [], attr: {}, w: null, math: "", insight: "", qSens: 0, compIssues: [], ...p });
     const cls: Model = { name: "c", format: "ONNX", framework: "x", opset: 17, sizeBytes: 1, inputShape: [1, 3, 224, 224], outputShape: [1, 1000],
       layers: [L({ id: 0, op: "Input", group: "input", outs: [{ n: "x", s: [1, 3, 224, 224] }] }), L({ id: 1, op: "Conv", params: 1e6, macs: 4e9, flops: 8e9, ins: [{ n: "x", s: [1, 3, 224, 224] }], outs: [{ n: "y", s: [1, 1000] }] })],
       edges: [[0, 1]] };
-    expect(perfForUnit(cls, AGX_ORIN).fps.source).toBe("calibrated");
+    // RK3588's ResNet-50 anchor (cnnCls) calibrates it; AGX Orin's anchor is rejected.
+    expect(perfForUnit(cls, unitOn("rk", "rk3588")).fps.source).toBe("calibrated");
+    expect(perfForUnit(cls, AGX_ORIN).fps.source).not.toBe("calibrated");
   });
 
   it("applies a per-vendor back-test uncertainty, floored at 10%", () => {

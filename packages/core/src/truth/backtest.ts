@@ -17,12 +17,13 @@
 // make FPS_low negative.
 
 import { HW, type DeviceSpec, type Precision } from "../data/hardware";
-import { estimateRoofline } from "../scoring/roofline";
+import { calibratedUtil, estimateRoofline, scalePeak } from "../scoring/roofline";
 import { ZOO, type ZooKey } from "./zoo";
 import hailo from "../data/measurements/hailo-model-zoo.json";
 import rknn from "../data/measurements/rknn-model-zoo.json";
 import qualcomm from "../data/measurements/qualcomm-ai-hub.json";
 import coral from "../data/measurements/coral-models.json";
+import nvidia from "../data/measurements/nvidia-mlperf.json";
 
 export interface MeasurementSource {
   name: string;
@@ -52,7 +53,7 @@ export interface Measurement {
 
 export interface MeasurementFile { source: MeasurementSource; points: Measurement[] }
 
-export const MEASUREMENT_FILES: MeasurementFile[] = [hailo, rknn, qualcomm, coral] as MeasurementFile[];
+export const MEASUREMENT_FILES: MeasurementFile[] = [hailo, rknn, qualcomm, coral, nvidia] as MeasurementFile[];
 
 export interface PointResult {
   id: string;
@@ -101,11 +102,18 @@ function zooModel(key: ZooKey) {
   return m;
 }
 
-/** Device as measured: a core fraction scales compute, not memory bandwidth. */
+/**
+ * Device as measured: a core fraction scales compute, not memory bandwidth.
+ * Its anchors' core fractions are re-expressed relative to the scaled device,
+ * so an anchor measured on one core is not scaled twice.
+ */
 function asMeasured(dev: DeviceSpec, coreFraction = 1): DeviceSpec {
   if (coreFraction === 1) return dev;
-  const scale = (n?: number) => (n == null ? n : n * coreFraction);
-  return { ...dev, peak: { ...dev.peak, int4: scale(dev.peak.int4), int8: scale(dev.peak.int8), fp16: scale(dev.peak.fp16), bf16: scale(dev.peak.bf16), fp32: scale(dev.peak.fp32), sparseInt8: scale(dev.peak.sparseInt8) } };
+  const rescale = <A extends { coreFraction?: number }>(a: A): A => ({ ...a, coreFraction: (a.coreFraction ?? 1) / coreFraction });
+  return {
+    ...dev, peak: scalePeak(dev.peak, coreFraction),
+    measured: dev.measured && rescale(dev.measured), anchors: dev.anchors?.map(rescale),
+  };
 }
 
 export function predictPoint(p: Measurement, source: string, devices: readonly DeviceSpec[] = HW): PointResult {
@@ -180,7 +188,16 @@ export function backtestMarkdown(rep: BacktestReport): string {
     ...Object.values(rep.vendors).map((v) =>
       `| ${v.vendor} | ${v.n} | ${pct(v.medianError)} | ${pct(v.p80Error)} | ${v.medianRatio == null ? "–" : r2(v.medianRatio) + "×"} | ${r2(v.u)}${v.n < MIN_POINTS_FOR_U ? " (default)" : ""} | ${v.killed ? "No: measured only" : "Yes"} |`),
     "",
-    "Vendors with no public measurement for a network we can rebuild exactly (NVIDIA, Intel, and others) use the default u = 0.5.",
+    "Vendors with fewer than 5 counted points, or none (Intel and others), use the default u = 0.5.",
+    "",
+    "## Calibration anchors",
+    "",
+    "An anchor sets a device's utilization so the roofline reproduces one measurement on the exact network. If no utilization up to 100% can reproduce it, the anchor is rejected and the device uses the generic estimate.",
+    "",
+    "| Device | Anchor | Result |",
+    "| --- | --- | --- |",
+    ...HW.flatMap((d) => [d.measured, ...(d.anchors ?? [])].filter((a) => a != null).map((a) =>
+      `| ${d.id} | ${a!.note} | ${calibratedUtil(d, a!.workload).calibrated ? "Reproduced exactly" : "Rejected: needs more than the roofline's ideal; the traffic model is too pessimistic for this device"} |`)),
     "",
     "## Points",
     "",
