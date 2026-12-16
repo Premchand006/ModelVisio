@@ -130,6 +130,7 @@ function latencyFor(perf: UnitPerf, fps: number): number {
 
 /** Evaluate one unit for one requirement. `value` is filled in by rank(). */
 export function evaluateUnit(unit: DeployUnit, perf: UnitPerf, req: Requirement, opts: EngineOptions): Verdict {
+  if (perf.fps.source === "none") return noEstimateVerdict(unit, perf, req, opts);
   const fps: FpsEstimate = perf.fps;
   const low = evalAt(unit, perf, req, opts, fps.low, latencyFor(perf, fps.low));
   let status: VerdictStatus = statusOf(low.gates);
@@ -172,6 +173,32 @@ export function evaluateUnit(unit: DeployUnit, perf: UnitPerf, req: Requirement,
     gap,
     firstFailed,
     stalePrices: unit.bom.filter((b) => isStale(b.price, opts.today, staleAfter)).map((b) => b.part),
+  };
+}
+
+/**
+ * No trustworthy FPS: memory and compile are still checked (a model that does
+ * not fit is ruled out regardless), everything that depends on the unit count
+ * is "unchecked", and nothing is costed (k and TCO are NaN).
+ */
+function noEstimateVerdict(unit: DeployUnit, perf: UnitPerf, req: Requirement, opts: EngineOptions): Verdict {
+  const base = evalAt(unit, perf, req, opts, 1, 1); // only memory + compile are kept
+  const why = "No trustworthy FPS for this device: measure the model on it (or import a measurement)";
+  const gates: GateResult[] = base.gates.map((g) => {
+    if (g.id === "memory" || g.id === "compile") return g;
+    if ((g.id === "power" && req.powerCapW == null) || (g.id === "budget" && req.budgetPerSite == null)) return g;
+    return { id: g.id, status: "unchecked", note: why };
+  });
+  const failed = GATE_ORDER.find((id) => gates.find((g) => g.id === id)?.status === "fail");
+  const nan = Number.NaN;
+  return {
+    unitId: unit.id,
+    status: failed ? "fail" : "unchecked",
+    gates, k: nan, kBoundBy: "fps", fps: perf.fps,
+    tco: { landedUnitCost: computeTco(unit, 1, req, opts.fx).landedUnitCost, capex: nan, energy: nan, integration: nan, total: nan, perStreamMonth: nan },
+    headroom: nan,
+    firstFailed: failed,
+    stalePrices: unit.bom.filter((b) => isStale(b.price, opts.today, opts.staleAfterDays ?? 90)).map((b) => b.part),
   };
 }
 

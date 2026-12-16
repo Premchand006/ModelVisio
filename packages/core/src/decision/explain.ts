@@ -33,7 +33,7 @@ export function explainVerdict(
 ): Record<ExplainKey, Trace> {
   const cur = req.currency;
   const R = req.streams * req.fpsPerStream;
-  const fpsSource = { source: perf.fps.source };
+  const fpsSource = { source: perf.fpsSourceUrl ?? perf.fps.source };
   const u = perf.fps.mid > 0 ? 1 - perf.fps.low / perf.fps.mid : 0;
 
   const bomInputs: TraceInput[] = unit.bom.map((b) => ({
@@ -55,7 +55,7 @@ export function explainVerdict(
         { name: "u (uncertainty)", value: round2(u) },
       ],
       value: perf.fps.low, unit: "FPS",
-      note: `Range ${round2(perf.fps.low)}–${round2(perf.fps.high)} FPS from ${perf.fps.source}`,
+      note: [`Range ${round2(perf.fps.low)}–${round2(perf.fps.high)} FPS (${perf.fps.source}).`, perf.fpsNote].filter(Boolean).join(" "),
     },
     k: {
       label: "Units needed per site",

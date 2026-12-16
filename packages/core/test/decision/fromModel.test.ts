@@ -72,9 +72,14 @@ describe("perfForUnit: model + unit → engine input", () => {
     expect(p.memory?.spills).toBe(true);
     const v = decide([unitOn("coral", "coral")], [p], CASE_A, OPTS).verdicts[0];
     expect(v.gates.find((g) => g.id === "memory")?.status).toBe("unchecked");
-    // Hailo cannot spill: the same model hard-fails memory there.
+    // Hailo has no DRAM but runs oversized models multi-context (Hailo Model
+    // Zoo: ResNet-50 on the 16 MB Hailo-8L), so memory is unchecked, not failed.
     const h = decide([PI_HAT], [perfForUnit(big, PI_HAT)], CASE_A, OPTS).verdicts[0];
-    expect(h.firstFailed).toBe("memory");
+    expect(h.gates.find((g) => g.id === "memory")?.status).toBe("unchecked");
+    // A part with no spill path still hard-fails.
+    const noSpill = HW.map((d) => (d.id === "hailo8l" ? { ...d, externalMem: false } : d));
+    const h2 = decide([PI_HAT], [perfForUnit(big, PI_HAT, { devices: noSpill })], CASE_A, OPTS).verdicts[0];
+    expect(h2.firstFailed).toBe("memory");
   });
 
   it("runs end to end: demo YOLO → three units → a ranked decision", () => {

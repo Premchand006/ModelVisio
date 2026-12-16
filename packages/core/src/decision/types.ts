@@ -95,9 +95,14 @@ export interface GateResult {
   note: string;
 }
 
+/**
+ * "none": no trustworthy number. The back-test killed estimates for this
+ * vendor and nothing was measured for this model, so the unit cannot be
+ * sized or costed until someone measures it.
+ */
 export type FpsSource =
   | "measured-own" | "measured-vendor" | "measured-community"
-  | "calibrated" | "datasheet" | "guess";
+  | "calibrated" | "datasheet" | "guess" | "none";
 
 /** Batch-1, end-to-end frames per second for ONE unit. low = mid·(1−u). */
 export interface FpsEstimate {
@@ -111,6 +116,9 @@ export interface FpsEstimate {
 export interface UnitPerf {
   unitId: string;
   fps: FpsEstimate;
+  /** Where the FPS came from, in words (shown by "explain this number"). */
+  fpsNote?: string;
+  fpsSourceUrl?: string;
   /**
    * Batch-1 p95 latency at the pessimistic estimate, ms. When absent the
    * engine uses 1000 / fps.low.
@@ -179,6 +187,8 @@ export interface Decision {
   verdicts: Verdict[];
   passing: Verdict[];
   close: Verdict[];
+  /** Units with no trustworthy FPS (source "none") that no gate rules out: measure these. */
+  noEstimate: Verdict[];
   failing: Partial<Record<GateId, Verdict[]>>;
   /** Unit ids on the cost-vs-headroom Pareto front (passing units only). */
   pareto: string[];
