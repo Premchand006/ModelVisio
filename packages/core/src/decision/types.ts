@@ -81,6 +81,10 @@ export interface Requirement {
   currency: Currency;
   /** Engineering day rate, in `currency`. */
   dayRate: number;
+  /** Camera stream format; defaults to H.264 at 1080p. "raw" = frames arrive decoded (e.g. CSI camera). */
+  codec?: "h264" | "h265" | "raw";
+  /** Source frame size in megapixels (1080p = 2.07). */
+  frameMP?: number;
   /** Import duty, percent (e.g. 20 for 20%). */
   dutyPct: number;
   /** Sales tax / GST, percent. */
@@ -144,6 +148,12 @@ export interface UnitPerf {
    */
   memory?: { footprintBytes: number; budgetBytes: number; spills?: boolean };
   compile: { status: "pass" | "fail" | "unchecked"; note: string };
+  /** Hardware-decode stream limit for the requirement's stream format (overrides DeployUnit.maxStreams). */
+  maxStreams?: number;
+  decode?: "hardware" | "software" | "none" | "unknown";
+  streamsNote?: string;
+  /** Host pipeline result, when the unit has a host profile. */
+  host?: { fps: number; bound: boolean; estimate: boolean; notes: string[] };
 }
 
 export interface FxRates {

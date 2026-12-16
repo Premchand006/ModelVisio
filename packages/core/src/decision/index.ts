@@ -5,5 +5,5 @@ export { convert, bomCost, unpricedParts, landedFactor, landedUnitCost, kWhPerWa
 export { evaluateUnit, unitsNeeded, gate } from "./gates";
 export { decide, rankVerdicts, paretoFront, breakEven, type BreakEvenPoint } from "./rank";
 export { explainVerdict, type Trace, type TraceInput, type ExplainKey } from "./explain";
-export { perfForUnit, perfsForUnits, fpsRange, DEFAULT_UNCERTAINTY, MIN_UNCERTAINTY, BACKTEST_VENDORS, type PerfOptions, type VendorTruth } from "./fromModel";
+export { perfForUnit, perfsForUnits, streamSpecOf, fpsRange, DEFAULT_UNCERTAINTY, MIN_UNCERTAINTY, BACKTEST_VENDORS, type PerfOptions, type VendorTruth } from "./fromModel";
 export { UNITS, DATA_VERSION, DEFAULT_REQUIREMENT, DEFAULT_FX, validateUnit, validateCatalog, applyPriceOverrides, type PriceOverride } from "./units";

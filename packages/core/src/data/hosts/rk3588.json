@@ -1,0 +1,33 @@
+{
+  "id": "rk3588",
+  "name": "Rockchip RK3588",
+  "cpu": {
+    "cores": 8,
+    "usableCores": 5,
+    "description": "Quad core Cortex-A76 + Quad-core Cortex-A55 (usable cores counted as the four A76 plus one A76-equivalent for the A55 cluster)",
+    "source": "https://www.rock-chips.com/a/en/products/RK35_Series/2022/0926/1660.html",
+    "date": "2026-12-16"
+  },
+  "decode": {
+    "source": "https://www.rock-chips.com/a/en/products/RK35_Series/2022/0926/1660.html",
+    "date": "2026-12-16",
+    "complete": false,
+    "codecs": {
+      "h264": {
+        "streams1080p30": 32,
+        "derivation": "'H.265/H.264/AV1/AVS2 etc. multi video decoder, up to 8K@60fps': 8K60 is the pixel rate of 32 × 1080p30."
+      },
+      "h265": {
+        "streams1080p30": 32,
+        "derivation": "Same decoder line as H.264."
+      }
+    }
+  },
+  "costs": {
+    "estimate": true,
+    "preprocessMsPerMP": 2.0,
+    "nmsMsPer1kCandidates": 0.1,
+    "swDecodeMsPer1080pFrame": 8,
+    "note": "Assumed per-frame CPU costs, not measured: scaled from a 2.4 GHz Cortex-A76 baseline (resize + normalize 2.0 ms per source megapixel, NMS 0.1 ms per 1,000 candidates, software H.264/H.265 decode 8 ms per 1080p frame). Phase 4 replaces these with measurements on real boards."
+  }
+}

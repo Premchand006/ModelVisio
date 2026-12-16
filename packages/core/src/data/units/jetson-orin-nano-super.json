@@ -4,6 +4,7 @@
   "deviceIds": [
     "orin_nano_super"
   ],
+  "hostId": "jetson-orin-nano",
   "toolchain": "tensorrt",
   "integrationDays": 1,
   "bom": [

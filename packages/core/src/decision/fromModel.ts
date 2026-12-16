@@ -15,7 +15,13 @@ import { HW, type DeviceSpec } from "../data/hardware";
 import { scoreDevice } from "../scoring/scoreDevice";
 import backtest from "../data/backtest.json";
 import { identifyModel, measuredFps } from "../truth/identify";
-import type { DeployUnit, FpsEstimate, FpsSource, UnitPerf } from "./types";
+import { MP_1080P, hostById, hostCapacity, type StreamSpec } from "../scoring/pipeline";
+import type { DeployUnit, FpsEstimate, FpsSource, Requirement, UnitPerf } from "./types";
+
+/** The stream format a requirement describes (H.264 1080p unless set). */
+export function streamSpecOf(req: Pick<Requirement, "codec" | "frameMP" | "fpsPerStream">): StreamSpec {
+  return { codec: req.codec ?? "h264", frameMP: req.frameMP ?? MP_1080P, fpsPerStream: req.fpsPerStream };
+}
 
 /** Per-vendor back-test result as committed in data/backtest.json. */
 export interface VendorTruth { n: number; u: number; killed: boolean; medianError: number | null }
@@ -36,6 +42,8 @@ export interface PerfOptions {
   measured?: Readonly<Record<string, { fps: number; source: Extract<FpsSource, `measured-${string}`>; url?: string; note?: string }>>;
   /** Look up public measurements for recognized reference networks. Default true. */
   publicMeasurements?: boolean;
+  /** Camera stream format; when given, units with a host profile get the host pipeline model. */
+  stream?: StreamSpec;
 }
 
 export function fpsRange(mid: number, u: number, source: FpsSource): FpsEstimate {
@@ -108,7 +116,24 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
         ? { status: "pass", note: `${op.fallbackOps} op(s) fall back to the host CPU (${Math.round(op.coverage * 100)}% of compute on the accelerator)` }
         : { status: "pass", note: "No unsupported ops found by the rules for this target" };
 
-  return { unitId: unit.id, fps, fpsNote, fpsSourceUrl, memory, compile };
+  // Host pipeline: end-to-end FPS = min(accelerator, host); decode caps streams.
+  const hostProfile = hostById(unit.hostId);
+  let pipeline: Pick<UnitPerf, "maxStreams" | "decode" | "streamsNote" | "host"> = {};
+  if (hostProfile && opts.stream && fps.source !== "none") {
+    const cap = hostCapacity(hostProfile, model, opts.stream);
+    const bound = cap.hostFps < fps.mid;
+    if (bound) {
+      fpsNote = `${fpsNote ?? ""} Host-limited: the ${hostProfile.name} CPU keeps up with about ${Math.round(cap.hostFps)} FPS${cap.estimate ? " (assumed per-frame costs)" : ""}, below the accelerator.`.trim();
+    }
+    fps = { ...fps, low: Math.min(fps.low, cap.hostFps), mid: Math.min(fps.mid, cap.hostFps), high: Math.min(fps.high, cap.hostFps) };
+    pipeline = {
+      maxStreams: cap.maxStreams, decode: cap.decode,
+      streamsNote: cap.notes.find((n) => /decod/i.test(n)),
+      host: { fps: cap.hostFps, bound, estimate: cap.estimate, notes: cap.notes },
+    };
+  }
+
+  return { unitId: unit.id, fps, fpsNote, fpsSourceUrl, memory, compile, ...pipeline };
 }
 
 export function perfsForUnits(model: Model, units: readonly DeployUnit[], opts: PerfOptions = {}): UnitPerf[] {

@@ -5,15 +5,14 @@
 // Pure functions: no Node or DOM APIs.
 
 import { HW, type DeviceSpec } from "@modelvisio/core/hardware";
-import { calibratedUtil } from "@modelvisio/core/scoring";
+import backtest from "@modelvisio/core/backtest.json" with { type: "json" };
 
-/** The anchor that actually calibrates the device (one the roofline can reproduce), if any. */
-const calibration = (d: DeviceSpec) => {
-  for (const a of [d.measured, ...(d.anchors ?? [])]) {
-    if (a && calibratedUtil(d, a.workload).calibrated) return a;
-  }
-  return undefined;
-};
+// Read from the committed back-test (data, not engine code: this file runs in
+// Vite's config loader under plain Node). An anchor counts only when the
+// roofline actually reproduces it.
+const calibration = (d: DeviceSpec) =>
+  (backtest as { anchors: { device: string; note: string; reproduced: boolean }[] }).anchors
+    .find((a) => a.device === d.id && a.reproduced);
 import { FIXES } from "@modelvisio/core/fixes";
 import { FORMAT_SUPPORT } from "@modelvisio/parsers/formats";
 import { COMPAT_RULE_OPS } from "@modelvisio/parsers/compat";

@@ -11,7 +11,7 @@ import type { ThemePalette } from "../../theme/theme";
 import { FS, MIN_TARGET, NUM, SP } from "../../theme/typography";
 import { Icon, type IconName } from "../Icon";
 import {
-  applyPriceOverrides, breakEven, decide, explainVerdict, perfsForUnits,
+  applyPriceOverrides, breakEven, decide, explainVerdict, perfsForUnits, streamSpecOf,
   DATA_VERSION, DEFAULT_FX, DEFAULT_REQUIREMENT, GATE_ORDER, UNITS,
   type Currency, type DeployUnit, type EngineOptions, type FxRates, type PriceOverride,
   type Requirement, type Trace, type UnitPerf, type Verdict,
@@ -49,7 +49,8 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
 
   const units = useMemo(() => applyPriceOverrides(baseUnits, overrides, today), [baseUnits, overrides, today]);
   const byId = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
-  const perfs = useMemo(() => perfsForUnits(model, units), [model, units]);
+  const stream = useMemo(() => streamSpecOf(req), [req.codec, req.frameMP, req.fpsPerStream]);
+  const perfs = useMemo(() => perfsForUnits(model, units, { stream }), [model, units, stream]);
   const perfById = useMemo(() => new Map(perfs.map((p) => [p.unitId, p])), [perfs]);
   const opts: EngineOptions = useMemo(() => ({ fx, today }), [fx, today]);
   const d = useMemo(() => decide(units, perfs, req, opts), [units, perfs, req, opts]);
@@ -116,6 +117,13 @@ function Group({ title, hint, children, t }: { title: string; hint: string; chil
 
 // ── Requirement ────────────────────────────────────────────────────────────────
 
+const RESOLUTIONS = [
+  { label: "720p", mp: 1280 * 720 / 1e6 },
+  { label: "1080p", mp: 1920 * 1080 / 1e6 },
+  { label: "1440p", mp: 2560 * 1440 / 1e6 },
+  { label: "4K", mp: 3840 * 2160 / 1e6 },
+];
+
 type NumKey = { [K in keyof Requirement]-?: Requirement[K] extends number | undefined ? K : never }[keyof Requirement];
 const FIELDS: { key: NumKey; label: string; unit: (c: Currency) => string; optional?: boolean; step?: number }[] = [
   { key: "streams", label: "Camera streams", unit: () => "per site" },
@@ -142,6 +150,7 @@ function RequirementPanel({ req, onChange, fx, onFx, editing, onEditing }: {
     req.powerCapW != null ? `≤ ${num(req.powerCapW)} W` : null,
     req.budgetPerSite != null ? `≤ ${money(req.budgetPerSite, req.currency)}` : null,
     `${req.years} yr`, req.currency,
+    `${(RESOLUTIONS.find((r) => Math.abs(r.mp - (req.frameMP ?? RESOLUTIONS[1].mp)) < 1e-6)?.label ?? "custom")} ${{ h264: "H.264", h265: "H.265", raw: "raw" }[req.codec ?? "h264"]}`,
   ].filter(Boolean).join(" · ");
   const input: CSSProperties = {
     ...NUM, width: "100%", minHeight: MIN_TARGET, boxSizing: "border-box", padding: `0 ${SP[2]}px`, fontSize: FS.body,
@@ -177,6 +186,20 @@ function RequirementPanel({ req, onChange, fx, onFx, editing, onEditing }: {
             <select value={req.currency} style={input} onChange={(e) => onChange({ ...req, currency: e.target.value as Currency })}>
               <option value="USD">USD</option>
               <option value="INR">INR</option>
+            </select>
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: SP[1], fontSize: FS.label, color: t.t2 }}>
+            <span>Camera stream</span>
+            <select value={req.codec ?? "h264"} style={input} onChange={(e) => onChange({ ...req, codec: e.target.value as Requirement["codec"] })}>
+              <option value="h264">H.264 (most IP cameras)</option>
+              <option value="h265">H.265 / HEVC</option>
+              <option value="raw">Raw frames (no decode)</option>
+            </select>
+          </label>
+          <label style={{ display: "flex", flexDirection: "column", gap: SP[1], fontSize: FS.label, color: t.t2 }}>
+            <span>Stream resolution</span>
+            <select value={String(req.frameMP ?? RESOLUTIONS[1].mp)} style={input} onChange={(e) => onChange({ ...req, frameMP: Number(e.target.value) })}>
+              {RESOLUTIONS.map((r) => <option key={r.label} value={String(r.mp)}>{r.label}</option>)}
             </select>
           </label>
           {req.currency === "INR" && (
@@ -341,18 +364,26 @@ function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides }: {
                 {b.price && !mine && <>
                   <span style={NUM}>{money(b.price.amount, b.price.currency)}</span>
                   <a href={b.price.source} target="_blank" rel="noreferrer noopener" style={{ color: t.acc }}>{b.price.kind === "list" ? "list price" : "retail"}</a>
-                  <span style={{ color: v.stalePrices.includes(b.part) ? t.wrn : t.t3 }}>checked {b.price.date}{v.stalePrices.includes(b.part) ? " (stale)" : ""}</span>
-                  {b.price.note && <span style={{ color: t.t3 }}>{b.price.note}</span>}
+                  <span style={{ color: v.stalePrices.includes(b.part) ? t.wrn : t.t3, whiteSpace: "nowrap" }}>checked {b.price.date}{v.stalePrices.includes(b.part) ? " (stale)" : ""}</span>
                 </>}
                 {(!b.price || mine) && <PriceInput value={mine?.amount} currency={req.currency}
                   onSet={(n) => onPrice(unit.id, b.part, n)} label={`Your price for ${b.part}`} />}
                 {mine && <button type="button" onClick={() => onPrice(unit.id, b.part, null)}
                   style={{ minHeight: MIN_TARGET, fontSize: FS.label, border: "none", background: "transparent", color: t.t2, cursor: "pointer", textDecoration: "underline" }}>Clear</button>}
               </span>
+              {b.price?.note && !mine && <span style={{ gridColumn: "1 / -1", color: t.t3, marginTop: -SP[1] }}>{b.price.note}</span>}
             </div>
           );
         })}
       </div>
+
+      {perf.host && <>
+        <h4 style={subhead}>Host pipeline{perf.host.estimate ? " (assumed costs)" : ""}</h4>
+        {perf.host.notes.map((n) => <p key={n} style={{ margin: `0 0 ${SP[1]}px`, color: t.t2 }}>{n}</p>)}
+        <p style={{ margin: 0, color: perf.host.bound ? t.wrn : t.t2 }}>
+          {perf.host.bound ? "The host CPU, not the accelerator, limits this unit." : "The accelerator, not the host CPU, limits this unit."}
+        </p>
+      </>}
 
       <h4 style={subhead}>Power and notes</h4>
       <p style={{ margin: 0 }}>

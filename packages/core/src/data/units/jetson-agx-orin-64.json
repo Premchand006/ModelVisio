@@ -1,13 +1,29 @@
 {
   "id": "jetson-agx-orin-64",
   "name": "NVIDIA Jetson AGX Orin 64GB Developer Kit",
-  "deviceIds": ["agx_orin"],
+  "deviceIds": [
+    "agx_orin"
+  ],
+  "hostId": "jetson-agx-orin",
   "toolchain": "tensorrt",
   "integrationDays": 1,
   "bom": [
-    { "part": "Jetson AGX Orin 64GB Developer Kit", "role": "accelerator" }
+    {
+      "part": "Jetson AGX Orin 64GB Developer Kit",
+      "role": "accelerator"
+    }
   ],
-  "powerW": { "typ": 30, "max": 60 },
-  "powerSource": { "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/", "date": "2026-12-16", "estimate": true, "note": "'Jetson AGX Orin modules ... power configurable between 15W and 60W'; max is the official 60 W. Typical 30 W is an assumption." },
-  "notes": ["NVIDIA lists the price only in its store, which could not be read when this data was checked; add yours."]
+  "powerW": {
+    "typ": 30,
+    "max": 60
+  },
+  "powerSource": {
+    "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+    "date": "2026-12-16",
+    "estimate": true,
+    "note": "'Jetson AGX Orin modules ... power configurable between 15W and 60W'; max is the official 60 W. Typical 30 W is an assumption."
+  },
+  "notes": [
+    "NVIDIA lists the price only in its store, which could not be read when this data was checked; add yours."
+  ]
 }

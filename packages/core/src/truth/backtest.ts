@@ -83,9 +83,25 @@ export interface VendorSummary {
   killed: boolean;
 }
 
+export interface AnchorResult {
+  device: string;
+  workload: string;
+  note: string;
+  /** true = the roofline reproduces this measurement and the device is calibrated from it. */
+  reproduced: boolean;
+}
+
 export interface BacktestReport {
   points: PointResult[];
   vendors: Record<string, VendorSummary>;
+  /** Every calibration anchor and whether it is used (read by the website's reference pages). */
+  anchors: AnchorResult[];
+}
+
+export function anchorResults(devices: readonly DeviceSpec[] = HW): AnchorResult[] {
+  return devices.flatMap((d) => [d.measured, ...(d.anchors ?? [])].filter((a) => a != null).map((a) => ({
+    device: d.id, workload: a!.workload, note: a!.note, reproduced: calibratedUtil(d, a!.workload).calibrated && calibratedUtil(d, a!.workload).note === a!.note,
+  })));
 }
 
 export const DEFAULT_U = 0.5;
@@ -166,7 +182,7 @@ export function summarize(points: PointResult[]): Record<string, VendorSummary> 
 
 export function runBacktest(files: readonly MeasurementFile[] = MEASUREMENT_FILES, devices: readonly DeviceSpec[] = HW): BacktestReport {
   const points = files.flatMap((f) => f.points.map((p) => predictPoint(p, f.source.name, devices)));
-  return { points, vendors: summarize(points) };
+  return { points, vendors: summarize(points), anchors: anchorResults(devices) };
 }
 
 const pct = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}%`);
@@ -196,8 +212,8 @@ export function backtestMarkdown(rep: BacktestReport): string {
     "",
     "| Device | Anchor | Result |",
     "| --- | --- | --- |",
-    ...HW.flatMap((d) => [d.measured, ...(d.anchors ?? [])].filter((a) => a != null).map((a) =>
-      `| ${d.id} | ${a!.note} | ${calibratedUtil(d, a!.workload).calibrated ? "Reproduced exactly" : "Rejected: needs more than the roofline's ideal; the traffic model is too pessimistic for this device"} |`)),
+    ...rep.anchors.map((a) =>
+      `| ${a.device} | ${a.note} | ${a.reproduced ? "Reproduced exactly" : "Rejected: needs more than the roofline's ideal; the traffic model is too pessimistic for this device"} |`),
     "",
     "## Points",
     "",

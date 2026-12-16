@@ -569,5 +569,31 @@
       "u": 0.5,
       "killed": false
     }
-  }
+  },
+  "anchors": [
+    {
+      "device": "agx_orin",
+      "workload": "cnnCls",
+      "note": "MLPerf Inference v3.1 closed-edge ResNet-50 Offline, 6,423.63 samples/s (developer.nvidia.com/embedded/jetson-benchmarks)",
+      "reproduced": false
+    },
+    {
+      "device": "hailo8",
+      "workload": "cnnCls",
+      "note": "Hailo AI SW Suite v2024-10 ResNet-50 (batch 8)",
+      "reproduced": true
+    },
+    {
+      "device": "rk3588",
+      "workload": "cnnCls",
+      "note": "RKNN Model Zoo 2.5.0: ResNet-50, RK3588 single core, 112.5 FPS",
+      "reproduced": true
+    },
+    {
+      "device": "rk3588",
+      "workload": "cnnDet",
+      "note": "RKNN Model Zoo 2.5.0: YOLOv8s 640, RK3588 single core, 38.6 FPS",
+      "reproduced": true
+    }
+  ]
 }

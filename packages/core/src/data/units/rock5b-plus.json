@@ -1,15 +1,38 @@
 {
   "id": "rock5b-plus",
   "name": "Radxa ROCK 5B+ 8GB (RK3588)",
-  "deviceIds": ["rk3588"],
+  "deviceIds": [
+    "rk3588"
+  ],
+  "hostId": "rk3588",
   "toolchain": "rknn",
   "integrationDays": 3,
   "bom": [
-    { "part": "Radxa ROCK 5B+ 8GB", "role": "host" },
-    { "part": "Radxa Power PD 30W", "role": "psu" },
-    { "part": "microSD card 64GB or eMMC", "role": "storage" }
+    {
+      "part": "Radxa ROCK 5B+ 8GB",
+      "role": "host"
+    },
+    {
+      "part": "Radxa Power PD 30W",
+      "role": "psu"
+    },
+    {
+      "part": "microSD card 64GB or eMMC",
+      "role": "storage"
+    }
   ],
-  "powerW": { "typ": 8, "max": 10 },
-  "powerSource": { "source": "packages/core/src/data/hardware.ts (rk3588 device power)", "date": "2026-12-16", "estimate": true, "note": "Radxa publishes no board power figure; these are the RK3588 device-level figures from the hardware catalog." },
-  "notes": ["Sold only through Radxa's approved partners; prices could not be read when this data was checked.", "Integration days default higher: RKNN conversion of custom models usually needs graph surgery."]
+  "powerW": {
+    "typ": 8,
+    "max": 10
+  },
+  "powerSource": {
+    "source": "packages/core/src/data/hardware.ts (rk3588 device power)",
+    "date": "2026-12-16",
+    "estimate": true,
+    "note": "Radxa publishes no board power figure; these are the RK3588 device-level figures from the hardware catalog."
+  },
+  "notes": [
+    "Sold only through Radxa's approved partners; prices could not be read when this data was checked.",
+    "Integration days default higher: RKNN conversion of custom models usually needs graph surgery."
+  ]
 }

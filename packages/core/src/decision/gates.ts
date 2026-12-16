@@ -21,11 +21,11 @@ const pct = (m: number) => `${m >= 0 ? "+" : ""}${Math.round(m * 100)}%`;
 
 /** Units needed per site at a given per-unit FPS. */
 export function unitsNeeded(
-  req: Requirement, unit: DeployUnit, fpsLow: number,
+  req: Requirement, unit: DeployUnit, fpsLow: number, maxStreams: number | undefined = unit.maxStreams,
 ): { k: number; kBoundBy: "fps" | "streams"; kFps: number } {
   const R = req.streams * req.fpsPerStream;
   const kFps = fpsLow > 0 ? Math.max(1, Math.ceil(R / fpsLow - 1e-9)) : Infinity;
-  const kStreams = unit.maxStreams && unit.maxStreams > 0 ? Math.ceil(req.streams / unit.maxStreams) : 1;
+  const kStreams = maxStreams && maxStreams > 0 && Number.isFinite(maxStreams) ? Math.ceil(req.streams / maxStreams) : 1;
   return kStreams > kFps
     ? { k: kStreams, kBoundBy: "streams", kFps }
     : { k: kFps, kBoundBy: "fps", kFps };
@@ -39,7 +39,8 @@ interface Eval {
 
 /** Evaluate every gate at one assumed per-unit FPS (and the latency that goes with it). */
 function evalAt(unit: DeployUnit, perf: UnitPerf, req: Requirement, opts: EngineOptions, fps: number, latencyMs: number): Eval {
-  const { k, kBoundBy } = unitsNeeded(req, unit, fps);
+  const maxStreams = perf.maxStreams ?? unit.maxStreams;
+  const { k, kBoundBy } = unitsNeeded(req, unit, fps, maxStreams);
   const R = req.streams * req.fpsPerStream;
   const finiteK = Number.isFinite(k);
   const gates: GateResult[] = [];
@@ -104,14 +105,20 @@ function evalAt(unit: DeployUnit, perf: UnitPerf, req: Requirement, opts: Engine
     gates.push({ id: "budget", status: "fail", note: "Unit count unknown" });
   }
 
-  // streams
-  if (unit.maxStreams == null) {
-    gates.push({ id: "streams", status: "unchecked", note: "Per-unit stream (decode) limit unknown" });
+  // streams (decode)
+  if (perf.decode === "none" || maxStreams === Infinity) {
+    gates.push({ id: "streams", status: "pass", note: "Raw frames: no video decode needed" });
+  } else if (perf.decode === "software") {
+    gates.push({ id: "streams", status: "pass", note: perf.streamsNote ?? "No hardware decoder: decoded on the CPU, which is counted in the host FPS" });
+  } else if (maxStreams == null) {
+    gates.push({ id: "streams", status: "unchecked", note: perf.streamsNote ?? "Per-unit stream (decode) limit unknown" });
+  } else if (maxStreams <= 0) {
+    gates.push({ id: "streams", status: "fail", note: perf.streamsNote ?? "One stream of this format is more than one unit's hardware decoder can take" });
   } else {
-    gates.push({ id: "streams", status: "pass", margin: (k * unit.maxStreams) / req.streams - 1,
+    gates.push({ id: "streams", status: "pass", margin: (k * maxStreams) / req.streams - 1,
       note: kBoundBy === "streams"
-        ? `Decode limit of ${unit.maxStreams} streams/unit sets k = ${k}`
-        : `${req.streams} streams within ${k} × ${unit.maxStreams}` });
+        ? `Decode limit of ${maxStreams} streams/unit sets k = ${k}`
+        : `${req.streams} streams within ${k} × ${maxStreams} (hardware decode)` });
   }
 
   return { gates, k, kBoundBy };

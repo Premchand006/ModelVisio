@@ -15,6 +15,7 @@
     "./registry": "./src/registry/index.ts",
     "./scoring": "./src/scoring/index.ts",
     "./decision": "./src/decision/index.ts",
+    "./backtest.json": "./src/data/backtest.json",
     "./hardware": "./src/data/hardware.ts",
     "./fixes": "./src/fixes/transforms.ts",
     "./styles.css": "./src/styles.css",
