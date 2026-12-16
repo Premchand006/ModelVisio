@@ -46,9 +46,12 @@ function evalAt(unit: DeployUnit, perf: UnitPerf, req: Requirement, opts: Engine
 
   // memory
   if (perf.memory && perf.memory.budgetBytes > 0) {
-    const { footprintBytes: f, budgetBytes: b } = perf.memory;
+    const { footprintBytes: f, budgetBytes: b, spills } = perf.memory;
     const margin = f > 0 ? b / f - 1 : Infinity;
-    gates.push({ id: "memory", status: f <= b ? "pass" : "fail", margin,
+    if (f > b && spills) {
+      gates.push({ id: "memory", status: "unchecked", margin,
+        note: `Needs ${fmtBytes(f)}, on-chip ${fmtBytes(b)}: spills to host memory; slowdown not modeled` });
+    } else gates.push({ id: "memory", status: f <= b ? "pass" : "fail", margin,
       note: f <= b ? `Fits with ${pct(margin)} memory to spare` : `Needs ${fmtBytes(f)}, device has ${fmtBytes(b)}` });
   } else {
     gates.push({ id: "memory", status: "unchecked", note: "Device memory budget unknown" });

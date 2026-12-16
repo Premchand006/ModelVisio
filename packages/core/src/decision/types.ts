@@ -116,8 +116,12 @@ export interface UnitPerf {
    * engine uses 1000 / fps.low.
    */
   latencyP95Ms?: number;
-  /** Absent = memory not checkable (unknown budget). */
-  memory?: { footprintBytes: number; budgetBytes: number };
+  /**
+   * Absent = memory not checkable (unknown budget). spills = the model exceeds
+   * an on-chip budget but the part can page to host memory: it runs, at a
+   * speed we do not model, so the gate is "unchecked" rather than pass/fail.
+   */
+  memory?: { footprintBytes: number; budgetBytes: number; spills?: boolean };
   compile: { status: "pass" | "fail" | "unchecked"; note: string };
 }
 
