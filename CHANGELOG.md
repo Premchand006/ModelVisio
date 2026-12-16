@@ -15,6 +15,30 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   cheapest option changes, stale prices, and the formula and sources behind every number.
 - An adapter that runs the engine on a parsed model, with FPS ranges and source badges (measured,
   calibrated, datasheet, guess).
+- **Decide screen, now the first thing you see after opening a model.** State what you need
+  (streams, FPS, latency, power cap, budget, years, tariff, currency) and see which setups pass,
+  how many units each site needs, and the cost per stream per month. Every number expands to its
+  formula and sources, a fleet slider shows where the cheapest setup changes, and you can type in
+  a price that is missing. Your inputs stay in your browser.
+- **Back-test against public measurements.** The FPS estimates are checked against 34 published
+  vendor figures (Hailo Model Zoo, RKNN Model Zoo, Qualcomm AI Hub, Coral). Each vendor's error
+  sets how wide the FPS range is, and a vendor whose estimates are more than 50% off shows only
+  measured numbers. When your model is a known network (YOLOv8n/s/m, ResNet-18/50, MobileNetV2),
+  the vendor's measured figure is used directly, with its link. Full table:
+  [docs/backtest.md](docs/backtest.md).
+- **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson
+  Orin Nano Super and AGX Orin; Radxa ROCK 5B+) with prices linked to where they were read and
+  dated. Prices that could not be verified are left blank for you to fill in, not guessed.
+
+Data version 2026-12-16. Back-test (batch-1 points, calibration anchors excluded):
+
+| Vendor | Points | Median error | Range used (±u) | Estimates shown |
+| --- | ---: | ---: | ---: | --- |
+| Hailo | 11 | 40% | 77% | Yes |
+| Qualcomm | 3 | 27% | 50% (default) | Yes |
+| Google (Coral) | 2 | 19% | 50% (default) | Yes |
+| Rockchip | 5 | 59% | – | No: measured only |
+| NVIDIA and others | 0 | – | 50% (default) | Yes |
 - **Search and social discoverability for the website.** The page now ships crawlable landing
   content (features, supported formats and an FAQ) for search engines, AI answer engines and
   link previews that don't run JavaScript. The app replaces it as soon as it loads.
@@ -45,6 +69,8 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
 - The workload type (classifier, detector, transformer) is read from the graph only. ResNet-style
   classifiers were classed as detectors, and renaming a file could change the result.
 - Devices with no operator rules show op coverage as "Not checked" instead of 100%.
+- Hailo-8 and Hailo-8L no longer reject models larger than their on-chip memory. Hailo's own
+  benchmarks show such models running in several passes, so this is now marked unchecked.
 - **Faster first load.** The landing page now downloads 244 KB of JavaScript instead of 971 KB
   (79 KB instead of 323 KB compressed). The graph and the tool panels load in the background and
   are ready by the time a model opens.
