@@ -1,0 +1,18 @@
+{
+  "id": "pi5-ai-hat-26",
+  "name": "Raspberry Pi 5 8GB + AI HAT+ 26 TOPS",
+  "deviceIds": ["hailo8"],
+  "hostId": "pi5",
+  "toolchain": "hailo-dfc",
+  "integrationDays": 2,
+  "bom": [
+    { "part": "Raspberry Pi 5 8GB", "role": "host", "price": { "amount": 200.00, "currency": "USD", "kind": "retail", "source": "https://www.adafruit.com/product/5813", "date": "2026-12-16", "region": "US" } },
+    { "part": "Raspberry Pi AI HAT+ 26 TOPS (Hailo-8)", "role": "accelerator" },
+    { "part": "Raspberry Pi 27W USB-C Power Supply", "role": "psu", "price": { "amount": 14.04, "currency": "USD", "kind": "retail", "source": "https://www.adafruit.com/product/5814", "date": "2026-12-16", "region": "US" } },
+    { "part": "Raspberry Pi Active Cooler", "role": "cooling", "price": { "amount": 13.50, "currency": "USD", "kind": "retail", "source": "https://www.adafruit.com/product/5815", "date": "2026-12-16", "region": "US" } },
+    { "part": "microSD card 64GB", "role": "storage" }
+  ],
+  "powerW": { "typ": 8, "max": 25.5 },
+  "powerSource": { "source": "https://www.raspberrypi.com/products/27w-power-supply/", "date": "2026-12-16", "estimate": true, "note": "Max is the official 27W supply's 25.5 W output. Typical 8 W is an assumption; no official figure." },
+  "notes": ["raspberrypi.com lists the AI HAT+ only 'from $70' with no 26 TOPS price; add yours."]
+}

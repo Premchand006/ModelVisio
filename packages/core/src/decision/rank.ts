@@ -12,7 +12,8 @@ import {
 } from "./types";
 
 const hasEstimate = (v: Verdict) => v.fps.source !== "none";
-const isPassing = (v: Verdict) => (v.status === "pass" || v.status === "unchecked") && hasEstimate(v);
+const passesGates = (v: Verdict) => (v.status === "pass" || v.status === "unchecked") && hasEstimate(v);
+const isPassing = (v: Verdict) => passesGates(v) && v.unpricedParts.length === 0;
 
 /** Evaluate every unit that has a perf entry and rank the results. */
 export function decide(
@@ -38,6 +39,9 @@ export function rankVerdicts(verdicts: Verdict[], units: ReadonlyMap<string, Dep
   const close = verdicts.filter((v) => v.status === "close")
     .sort((a, b) => (a.gap ?? 0) - (b.gap ?? 0) || a.tco.total - b.tco.total || a.unitId.localeCompare(b.unitId));
 
+  const unpriced = verdicts.filter((v) => passesGates(v) && v.unpricedParts.length > 0)
+    .sort((a, b) => a.unitId.localeCompare(b.unitId));
+
   const noEstimate = verdicts.filter((v) => !hasEstimate(v) && v.status !== "fail")
     .sort((a, b) => a.unitId.localeCompare(b.unitId));
 
@@ -47,8 +51,8 @@ export function rankVerdicts(verdicts: Verdict[], units: ReadonlyMap<string, Dep
   for (const v of failed) (failing[v.firstFailed!] ??= []).push(v);
 
   return {
-    verdicts: [...passing, ...close, ...noEstimate, ...failed],
-    passing, close, noEstimate, failing,
+    verdicts: [...passing, ...unpriced, ...close, ...noEstimate, ...failed],
+    passing, close, noEstimate, unpriced, failing,
     pareto: paretoFront(passing),
     cheapest: passing[0]?.unitId,
   };

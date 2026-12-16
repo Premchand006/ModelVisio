@@ -21,6 +21,8 @@ export interface PriceQuote {
   /** ISO date (YYYY-MM-DD) the price was checked. */
   date: string;
   region: Region;
+  /** Caveat on the quote, e.g. a "from" price that may be the cheapest variant. */
+  note?: string;
 }
 
 export type BomRole = "accelerator" | "host" | "carrier" | "storage" | "psu" | "cooling" | "enclosure";
@@ -28,7 +30,8 @@ export type BomRole = "accelerator" | "host" | "carrier" | "storage" | "psu" | "
 export interface BomItem {
   part: string;
   role: BomRole;
-  price: PriceQuote;
+  /** Absent = no verified price yet. The unit can be gated but not costed until a price (e.g. a user override) is added. */
+  price?: PriceQuote;
   powerW?: { typ: number; max: number };
 }
 
@@ -45,6 +48,10 @@ export interface DeployUnit {
   bom: BomItem[];
   /** Whole unit at the wall. */
   powerW: { typ: number; max: number };
+  /** Where the power figures come from; estimate = no official figure. */
+  powerSource?: { source: string; date: string; estimate: boolean; note?: string };
+  /** Plain-language caveats shown with the unit. */
+  notes?: string[];
   toolchain: Toolchain;
   /** Engineering days to integrate this unit type once. User-editable default. */
   integrationDays: number;
@@ -180,6 +187,8 @@ export interface Verdict {
   firstFailed?: GateId;
   /** BOM lines whose price is older than the staleness window. */
   stalePrices: string[];
+  /** BOM lines with no price: the unit is gated but not costed. */
+  unpricedParts: string[];
 }
 
 export interface Decision {
@@ -189,6 +198,8 @@ export interface Decision {
   close: Verdict[];
   /** Units with no trustworthy FPS (source "none") that no gate rules out: measure these. */
   noEstimate: Verdict[];
+  /** Units that pass the gates but have unpriced BOM lines: add a price to compare. */
+  unpriced: Verdict[];
   failing: Partial<Record<GateId, Verdict[]>>;
   /** Unit ids on the cost-vs-headroom Pareto front (passing units only). */
   pareto: string[];

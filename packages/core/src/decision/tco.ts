@@ -15,8 +15,13 @@ export function convert(amount: number, from: Currency, to: Currency, fx: FxRate
 }
 
 /** Sum of the unit's BOM in `currency`, before duty and tax. */
+/** NaN when any line is unpriced: a partial BOM must never look cheap. */
 export function bomCost(unit: DeployUnit, currency: Currency, fx: FxRates): number {
-  return unit.bom.reduce((s, b) => s + convert(b.price.amount, b.price.currency, currency, fx), 0);
+  return unit.bom.reduce((s, b) => s + (b.price ? convert(b.price.amount, b.price.currency, currency, fx) : Number.NaN), 0);
+}
+
+export function unpricedParts(unit: DeployUnit): string[] {
+  return unit.bom.filter((b) => !b.price).map((b) => b.part);
 }
 
 /** Multiplier for import duty then tax on the duty-inclusive value. */
@@ -58,7 +63,7 @@ export function daysBetween(a: string, b: string): number {
 }
 
 /** A price is stale when it was checked more than `afterDays` ago. User overrides never go stale. */
-export function isStale(q: PriceQuote, today: string, afterDays = 90): boolean {
-  if (q.kind === "user") return false;
+export function isStale(q: PriceQuote | undefined, today: string, afterDays = 90): boolean {
+  if (!q || q.kind === "user") return false;
   return daysBetween(q.date, today) > afterDays;
 }

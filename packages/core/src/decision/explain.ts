@@ -36,14 +36,16 @@ export function explainVerdict(
   const fpsSource = { source: perf.fpsSourceUrl ?? perf.fps.source };
   const u = perf.fps.mid > 0 ? 1 - perf.fps.low / perf.fps.mid : 0;
 
-  const bomInputs: TraceInput[] = unit.bom.map((b) => ({
-    name: b.part,
-    value: round2(convert(b.price.amount, b.price.currency, cur, opts.fx)),
-    unit: cur,
-    source: b.price.source,
-    date: b.price.date,
-  }));
-  const fxUsed = unit.bom.some((b) => b.price.currency !== cur);
+  const bomInputs: TraceInput[] = unit.bom.map((b) => b.price
+    ? {
+      name: b.part,
+      value: round2(convert(b.price.amount, b.price.currency, cur, opts.fx)),
+      unit: cur,
+      source: b.price.source,
+      date: b.price.date,
+    }
+    : { name: b.part, value: "no price yet" });
+  const fxUsed = unit.bom.some((b) => b.price && b.price.currency !== cur);
   if (fxUsed) bomInputs.push({ name: "FX rate", value: opts.fx.INRperUSD, unit: "INR/USD", source: opts.fx.source, date: opts.fx.date });
 
   return {

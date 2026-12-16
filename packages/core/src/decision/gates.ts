@@ -10,7 +10,7 @@
 // so the stream limit buys more units (and shows up in cost and the
 // power/budget gates) instead of failing a unit that would work.
 
-import { computeTco, isStale } from "./tco";
+import { computeTco, isStale, unpricedParts } from "./tco";
 import {
   GATE_ORDER,
   type DeployUnit, type EngineOptions, type FpsEstimate, type GateId, type GateResult,
@@ -94,6 +94,8 @@ function evalAt(unit: DeployUnit, perf: UnitPerf, req: Requirement, opts: Engine
   // budget (hardware only, landed)
   if (req.budgetPerSite == null) {
     gates.push({ id: "budget", status: "off", note: "No budget set" });
+  } else if (unpricedParts(unit).length) {
+    gates.push({ id: "budget", status: "unchecked", note: `No price yet for ${unpricedParts(unit).join(", ")}` });
   } else if (finiteK) {
     const c = computeTco(unit, k, req, opts.fx).capex;
     gates.push({ id: "budget", status: c <= req.budgetPerSite ? "pass" : "fail", margin: req.budgetPerSite / c - 1,
@@ -173,6 +175,7 @@ export function evaluateUnit(unit: DeployUnit, perf: UnitPerf, req: Requirement,
     gap,
     firstFailed,
     stalePrices: unit.bom.filter((b) => isStale(b.price, opts.today, staleAfter)).map((b) => b.part),
+    unpricedParts: unpricedParts(unit),
   };
 }
 
@@ -199,6 +202,7 @@ function noEstimateVerdict(unit: DeployUnit, perf: UnitPerf, req: Requirement, o
     headroom: nan,
     firstFailed: failed,
     stalePrices: unit.bom.filter((b) => isStale(b.price, opts.today, opts.staleAfterDays ?? 90)).map((b) => b.part),
+    unpricedParts: unpricedParts(unit),
   };
 }
 

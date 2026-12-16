@@ -1,0 +1,14 @@
+{
+  "id": "jetson-orin-nano-super",
+  "name": "NVIDIA Jetson Orin Nano Super Developer Kit",
+  "deviceIds": ["orin_nano"],
+  "toolchain": "tensorrt",
+  "integrationDays": 1,
+  "bom": [
+    { "part": "Jetson Orin Nano Super Developer Kit", "role": "accelerator" },
+    { "part": "NVMe SSD 256GB", "role": "storage" }
+  ],
+  "powerW": { "typ": 15, "max": 25 },
+  "powerSource": { "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/", "date": "2026-12-16", "estimate": true, "note": "The page states 'Power 7W–25W'; max is the official 25 W. Typical 15 W assumes a mid power mode." },
+  "notes": ["NVIDIA lists the price only in its store, which could not be read when this data was checked; add yours."]
+}
