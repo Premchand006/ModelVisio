@@ -2,7 +2,7 @@
 // back-test uncertainty and the kill rule (plan §6.1–6.2, 6.5).
 import { describe, expect, it } from "vitest";
 import { demoModel } from "../../src/demo/demoModel";
-import { decide, perfForUnit, BACKTEST_VENDORS, type DeployUnit } from "../../src/decision";
+import { decide, perfForUnit, BACKTEST_VENDORS, UNITS, type DeployUnit } from "../../src/decision";
 import { ZOO } from "../../src/truth/zoo";
 import { identifyModel, measuredFps } from "../../src/truth/identify";
 import { CASE_A, OPTS, ORIN_NANO_SUPER, PI_HAT } from "./fixtures";
@@ -49,6 +49,15 @@ describe("source priority", () => {
     const p = perfForUnit(ZOO.yolov8n(), RK);
     expect(p.fps).toMatchObject({ mid: 76.3, source: "measured-vendor" });
     expect(p.fpsNote).toMatch(/floor/);
+  });
+
+  it("a stand-in device's measurement is never badged as measured for the unit", () => {
+    const plus2 = UNITS.find((u) => u.id === "pi5-ai-hat-plus-2")!;
+    const p = perfForUnit(ZOO.yolov8n(), plus2);
+    expect(p.fps.source).toBe("guess");
+    expect(p.fps.mid).toBe(1036);                       // Hailo-8 figure as the basis…
+    expect(p.fps.low).toBeLessThan(1036 * 0.9);         // …widened, not the ±10% of a measurement
+    expect(p.fpsNote).toMatch(/Not measured on the Hailo-10H/);
   });
 
   it("publicMeasurements: false falls back to the estimate", () => {

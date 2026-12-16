@@ -52,6 +52,12 @@ export interface DeployUnit {
   powerSource?: { source: string; date: string; estimate: boolean; note?: string };
   /** Plain-language caveats shown with the unit. */
   notes?: string[];
+  /**
+   * Set when deviceIds stand in for hardware we have no entry for (e.g. the
+   * Hailo-10H modelled as a Hailo-8). Measurements of the stand-in are then
+   * never shown as measured for this unit; the FPS is badged "guess".
+   */
+  proxyDevice?: string;
   toolchain: Toolchain;
   /** Engineering days to integrate this unit type once. User-editable default. */
   integrationDays: number;

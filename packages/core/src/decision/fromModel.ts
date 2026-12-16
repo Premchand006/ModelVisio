@@ -62,10 +62,17 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
   const own = opts.measured?.[unit.id];
   const zooKey = own || opts.publicMeasurements === false ? null : identifyModel(model);
   const pub = zooKey ? measuredFps(zooKey, dev.id) : null;
+  const proxy = unit.proxyDevice;
   if (own) {
     // A measurement still carries run-to-run and setup spread; use the floor.
     fps = fpsRange(own.fps, MIN_UNCERTAINTY, own.source);
     fpsNote = own.note; fpsSourceUrl = own.url;
+  } else if (pub && proxy) {
+    // The stand-in device's measurement is evidence, not a measurement of this unit.
+    const u = Math.max(MIN_UNCERTAINTY, opts.uncertainty?.[dev.v] ?? vendor?.u ?? DEFAULT_UNCERTAINTY);
+    fps = fpsRange(pub.fps, u, "guess");
+    fpsNote = `${proxy} Based on ${pub.source.name}'s ${zooKey} figure for ${dev.n}, widened by the ${dev.v} back-test uncertainty.`;
+    fpsSourceUrl = pub.source.urls[0];
   } else if (pub) {
     fps = fpsRange(pub.fps, MIN_UNCERTAINTY, pub.source.kind);
     const partial = (pub.point.coreFraction ?? 1) < 1;
@@ -80,10 +87,10 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
     const source: FpsSource = s.roofline.calibrated ? "calibrated"
       : dev.bwConf === "?" && s.roofline.bound === "memory" ? "guess"
       : "datasheet";
-    fps = fpsRange(s.fps, u, source);
-    fpsNote = vendor && vendor.n >= 5
+    fps = fpsRange(s.fps, u, proxy ? "guess" : source);
+    fpsNote = (proxy ? proxy + " " : "") + (vendor && vendor.n >= 5
       ? `Roofline estimate; for ${dev.v} our estimates needed ±${Math.round(vendor.u * 100)}% to cover ${vendor.n} public measurements.`
-      : `Roofline estimate; too few public measurements for ${dev.v} to size the error, so ±${Math.round(u * 100)}% is assumed.`;
+      : `Roofline estimate; too few public measurements for ${dev.v} to size the error, so ±${Math.round(u * 100)}% is assumed.`);
   }
 
   const { footprintBytes, budgetBytes } = s.memory;

@@ -1,11 +1,14 @@
 // The analysis sidebar's tools, grouped by workflow stage. The ids are the
 // App's panel ids; ToolNav and the command palette both read this list.
 
-export type ToolGroupId = "analyze" | "optimize" | "ship" | "copilot";
+export type ToolGroupId = "decide" | "analyze" | "optimize" | "ship" | "copilot";
 export type ToolDef = { id: string; label: string; desc: string };
 export type ToolGroup = { id: ToolGroupId; label: string; tools: ToolDef[] };
 
 export const TOOL_GROUPS: ToolGroup[] = [
+  { id: "decide", label: "Decide", tools: [
+    { id: "decide", label: "Decide", desc: "Which hardware setup passes your requirement, how many units, and what it costs over its life" },
+  ] },
   { id: "analyze", label: "Analyze", tools: [
     { id: "inspector", label: "Inspector", desc: "Shapes, weights, FLOPs/MACs and quantization sensitivity of the selected layer" },
     { id: "compiler", label: "Compiler", desc: "Op-support checks per target, with auto-fixes you can undo" },

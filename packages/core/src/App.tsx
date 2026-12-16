@@ -49,6 +49,7 @@ const GraphPanel = lazyNamed(() => import("./components/Graph/GraphPanel"), "Gra
 const Inspector = lazyNamed(() => import("./components/Inspector"), "Inspector");
 const CompilerChecker = lazyNamed(() => import("./components/CompilerChecker"), "CompilerChecker");
 const HWReport = lazyNamed(() => import("./components/HWReport"), "HWReport");
+const Decide = lazyNamed(() => import("./components/decide/Decide"), "Decide");
 const Converter = lazyNamed(() => import("./components/Converter"), "Converter");
 const DeployRecipe = lazyNamed(() => import("./components/DeployRecipe"), "DeployRecipe");
 const Chat = lazyNamed(() => import("./components/Chat"), "Chat");
@@ -110,7 +111,8 @@ export function App({
   const [sel, setSel] = useState<ModelLayer | null>(null);
   // Undo stack of pre-fix model snapshots, so applied compiler fixes are reversible.
   const [fixUndo, setFixUndo] = useState<Model[]>([]);
-  const [rightTab, setRightTab] = useState("inspector");
+  // Decide is the home after a model opens (plan §4).
+  const [rightTab, setRightTab] = useState("decide");
   const [graphColor, setGraphColor] = useState<ColorMode>("none");
   const [drag, setDrag] = useState(false);
   // When set, shows the full-screen "Building" (coming-soon) page for a surface
@@ -447,6 +449,7 @@ export function App({
               <div role="tabpanel" style={{ flex: 1, overflow: "auto", padding: 10 }}>
                 <Suspense fallback={<div role="status" style={{ fontSize: 11.5, color: t.t2, padding: 6 }}>Loading…</div>}>
                 {streamProg && sideTab === "parsing" && <div style={{ fontSize: 11.5, color: t.t2, lineHeight: 1.6, padding: 6 }}>Parsing… {streamProg.pct}%. This panel opens once the whole model has loaded; the Inspector works now.</div>}
+                {sideTab === "decide" && <Decide model={model} />}
                 {sideTab === "inspector" && <Inspector layer={sel} model={model} />}
                 {sideTab === "compiler" && <CompilerChecker model={model} onApplyFix={onApplyFix} onUndo={onUndoFix} undoDepth={fixUndo.length} />}
                 {sideTab === "hardware" && <HWReport model={model} />}

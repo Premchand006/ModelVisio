@@ -10,7 +10,7 @@
     { "part": "Raspberry Pi AI HAT+ 13 TOPS (Hailo-8L)", "role": "accelerator", "price": { "amount": 70, "currency": "USD", "kind": "list", "source": "https://www.raspberrypi.com/products/ai-hat/", "date": "2026-12-16", "region": "global", "note": "The page says 'Available now from $70' without a per-variant price; the 13 TOPS variant is taken as the cheaper one." } },
     { "part": "Raspberry Pi 27W USB-C Power Supply", "role": "psu", "price": { "amount": 14.04, "currency": "USD", "kind": "retail", "source": "https://www.adafruit.com/product/5814", "date": "2026-12-16", "region": "US" } },
     { "part": "Raspberry Pi Active Cooler", "role": "cooling", "price": { "amount": 13.50, "currency": "USD", "kind": "retail", "source": "https://www.adafruit.com/product/5815", "date": "2026-12-16", "region": "US" } },
-    { "part": "microSD card 64GB", "role": "storage" }
+    { "part": "microSD card 64GB", "role": "storage", "price": {"amount": 12.79, "currency": "USD", "kind": "retail", "source": "https://www.adafruit.com/product/6011", "date": "2026-12-16", "region": "US", "note": "Official Raspberry Pi A2-Class microSD Card 64GB. Read from Adafruit's search listing (https://www.adafruit.com/search?q=raspberry+pi+sd+card&p=3); out of stock when checked."} }
   ],
   "powerW": { "typ": 7, "max": 25.5 },
   "powerSource": { "source": "https://www.raspberrypi.com/products/27w-power-supply/", "date": "2026-12-16", "estimate": true, "note": "Max is the official 27W supply's 25.5 W output, a hard ceiling. Typical 7 W is an assumption: Raspberry Pi publishes no consumption figure. Edit it to your measurement." },

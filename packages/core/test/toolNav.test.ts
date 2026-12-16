@@ -16,7 +16,7 @@ describe("tool groups", () => {
     const ids = ALL_TOOLS.map((tl) => tl.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.sort()).toEqual([
-      "advisor", "agent", "bench", "chat", "compiler", "convert", "deploy", "fleet",
+      "advisor", "agent", "bench", "chat", "compiler", "convert", "decide", "deploy", "fleet",
       "hardware", "inspector", "investigate", "optimize", "quant", "registry",
     ]);
   });
