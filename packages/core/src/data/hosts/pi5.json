@@ -1,0 +1,30 @@
+{
+  "id": "pi5",
+  "name": "Raspberry Pi 5 (BCM2712)",
+  "cpu": {
+    "cores": 4,
+    "usableCores": 3,
+    "description": "Broadcom BCM2712 2.4GHz quad-core 64-bit Arm Cortex-A76 CPU",
+    "source": "https://www.raspberrypi.com/products/raspberry-pi-5/",
+    "date": "2026-12-16"
+  },
+  "decode": {
+    "source": "https://www.raspberrypi.com/products/raspberry-pi-5/",
+    "date": "2026-12-16",
+    "complete": true,
+    "codecs": {
+      "h265": {
+        "streams1080p30": 8,
+        "derivation": "'4Kp60 HEVC decoder': one 4Kp60 stream is the pixel rate of 8 × 1080p30."
+      }
+    },
+    "note": "The specification lists only an HEVC decoder, so H.264 is decoded in software on the CPU."
+  },
+  "costs": {
+    "estimate": true,
+    "preprocessMsPerMP": 2.0,
+    "nmsMsPer1kCandidates": 0.1,
+    "swDecodeMsPer1080pFrame": 8,
+    "note": "Assumed per-frame CPU costs, not measured: scaled from a 2.4 GHz Cortex-A76 baseline (resize + normalize 2.0 ms per source megapixel, NMS 0.1 ms per 1,000 candidates, software H.264/H.265 decode 8 ms per 1080p frame). Phase 4 replaces these with measurements on real boards."
+  }
+}

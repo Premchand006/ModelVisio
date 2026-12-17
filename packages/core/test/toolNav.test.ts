@@ -16,14 +16,15 @@ describe("tool groups", () => {
     const ids = ALL_TOOLS.map((tl) => tl.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.sort()).toEqual([
-      "advisor", "agent", "bench", "chat", "compiler", "convert", "deploy", "fleet",
-      "hardware", "inspector", "investigate", "optimize", "quant", "registry",
+      "advisor", "agent", "bench", "chat", "compiler", "convert", "decide", "deploy", "diagnose", "fleet",
+      "hardware", "inspector", "investigate", "optimize", "preflight", "quant", "registry",
     ]);
   });
 
   it("groupOf maps a tool to its stage and falls back to the first", () => {
-    expect(groupOf("bench").id).toBe("optimize");
-    expect(groupOf("registry").id).toBe("ship");
+    expect(groupOf("bench").id).toBe("verify");
+    expect(groupOf("registry").id).toBe("labs");
+    expect(groupOf("decide").id).toBe("decide");
     expect(groupOf("nope").id).toBe(TOOL_GROUPS[0].id);
   });
 });
@@ -32,9 +33,10 @@ describe("ToolNav", () => {
   it("marks the active stage and shows only its tools", () => {
     const stages = renderToStaticMarkup(themed(h(ToolStages, { active: "deploy", onChange: () => {} })));
     expect(stages.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(stages).toMatch(/aria-pressed="true"[^>]*>.*?Ship/);
+    expect(stages).toMatch(/aria-pressed="true"[^>]*>.*?Fit &amp; deploy/);
     const tabs = renderToStaticMarkup(themed(h(ToolTabs, { active: "deploy", onChange: () => {} })));
-    expect(tabs).toContain("Registry");
+    expect(tabs).toContain("Convert");
+    expect(tabs).not.toContain("Registry"); // moved to Labs
     expect(tabs).not.toContain("Inspector");
     expect(tabs.match(/aria-selected="true"/g)).toHaveLength(1);
   });

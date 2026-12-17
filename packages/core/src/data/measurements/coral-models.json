@@ -1,0 +1,16 @@
+{
+  "source": {
+    "name": "Coral trained models",
+    "kind": "measured-vendor",
+    "urls": [
+      "https://coral.ai/models/image-classification/"
+    ],
+    "checked": "2026-12-16",
+    "version": "Edge TPU models as listed on the page",
+    "setup": "'Latency is the time to perform one inference, as measured with a Coral USB Accelerator on a desktop CPU.'"
+  },
+  "points": [
+    { "model": "mobilenet_v2", "device": "coral", "precision": "int8", "runtime": "Edge TPU", "metric": "latency_ms", "batch": 1, "value": 2.9, "notes": "MobileNet V2, ILSVRC2012, TF ver 1." },
+    { "model": "resnet50_v1", "device": "coral", "precision": "int8", "runtime": "Edge TPU", "metric": "latency_ms", "batch": 1, "value": 42.2, "notes": "ResNet-50, TF ver 2 (Keras layout). The 25 MB model exceeds the Edge TPU parameter cache (6.91 MiB per coral.ai/docs/edgetpu/compiler), so weights stream from the host." }
+  ]
+}

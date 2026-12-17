@@ -5,7 +5,7 @@ import { parseOnnx } from "../src/index";
 // Build a small but real ONNX model by encoding through the same protobuf
 // schema the parser decodes. This exercises the genuine wire format end-to-end:
 //   X[1,3,8,8] → Conv(4×3×3×3) → Relu → GlobalAveragePool → Flatten → Gemm(10×4) → out[1,10]
-function buildOnnxBytes(): Uint8Array {
+function buildOnnxBytes(metadata?: Record<string, string>): Uint8Array {
   const ModelProto = modelProtoType();
 
   const tensor = (name: string, dims: number[]) => ({
@@ -23,6 +23,7 @@ function buildOnnxBytes(): Uint8Array {
   const obj = {
     ir_version: 8,
     producer_name: "test-suite",
+    ...(metadata ? { metadata_props: Object.entries(metadata).map(([key, value]) => ({ key, value })) } : {}),
     opset_import: [{ domain: "", version: 17 }],
     graph: {
       name: "tiny",
@@ -78,6 +79,12 @@ describe("parseOnnx", () => {
     expect(model.framework).toBe("test-suite");
     expect(model.inputShape).toEqual([1, 3, 8, 8]);
     expect(model.outputShape).toEqual([1, 10]);
+  });
+
+  it("exposes metadata_props (Ultralytics names / task / imgsz), and nothing when absent", () => {
+    expect(model.metadata).toBeUndefined();
+    const m = parseOnnx(buildOnnxBytes({ task: "detect", names: "{0: 'person', 1: 'car'}", imgsz: "[640, 640]" }), { name: "y.onnx" });
+    expect(m.metadata).toEqual({ task: "detect", names: "{0: 'person', 1: 'car'}", imgsz: "[640, 640]" });
   });
 
   it("creates one layer per input + node", () => {

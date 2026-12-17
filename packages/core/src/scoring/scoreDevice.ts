@@ -32,7 +32,9 @@ export type ScoreResult = {
   fpsPerW: number;
   fpsPerDollar?: number;
   memory: { footprintBytes: number; budgetBytes: number; fits: boolean; headroom: number; hardFail: boolean };
-  opSupport: { coverage: number; fallbackOps: number; conversionNeeded: boolean; compileFail: boolean; quantRisk: number };
+  /** checked = false when we have no op rules for this device: coverage 1 then
+   *  means "not checked", never "fully supported". */
+  opSupport: { coverage: number; fallbackOps: number; conversionNeeded: boolean; compileFail: boolean; quantRisk: number; checked: boolean };
   banners: Banner[];
   confidence: "high" | "medium" | "low";
   precision: string;
@@ -116,6 +118,10 @@ export function scoreDevice(model: Model, dev: DeviceSpec, profile: Profile = "t
   let coverage = 1;
   let fallbackOps = 0;
   let compileFail = false;
+  const checked = !!dev.compatId;
+  if (!checked) {
+    banners.push({ level: "info", msg: `No operator rules for ${dev.toolchain[0]} yet: op support not checked. Run the vendor compiler to confirm.` });
+  }
 
   if (errLayers.length > 0) {
     if (dev.cpuFallback === "none") {
@@ -189,7 +195,7 @@ export function scoreDevice(model: Model, dev: DeviceSpec, profile: Profile = "t
     fps: effFps, latencyMs: effFps > 0 ? 1000 / effFps : Infinity,
     fpsPerW, fpsPerDollar,
     memory: { footprintBytes, budgetBytes, fits: !hardFail, headroom, hardFail },
-    opSupport: { coverage, fallbackOps, conversionNeeded, compileFail, quantRisk },
+    opSupport: { coverage, fallbackOps, conversionNeeded, compileFail, quantRisk, checked },
     banners, confidence, precision: prec,
   };
 }

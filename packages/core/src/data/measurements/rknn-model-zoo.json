@@ -1,0 +1,69 @@
+{
+  "source": {
+    "name": "Rockchip RKNN Model Zoo",
+    "kind": "measured-vendor",
+    "urls": [
+      "https://github.com/airockchip/rknn_model_zoo/blob/main/README.md"
+    ],
+    "checked": "2026-12-16",
+    "version": "rknn_model_zoo 2.5.0 (RKNPU2 SDK >= 2.5.0)",
+    "setup": "Column 'RK3588 @single_core', FPS. Maximum NPU frequency. Inference time only, no pre/post-processing. YOLOv8 models are Rockchip's optimized exports with restructured outputs."
+  },
+  "points": [
+    {
+      "model": "mobilenet_v2",
+      "device": "rk3588",
+      "precision": "int8",
+      "runtime": "RKNN",
+      "metric": "fps",
+      "batch": 1,
+      "value": 458.8,
+      "coreFraction": 0.3333333333333333,
+      "notes": "mobilenetv2-12 (ONNX zoo)."
+    },
+    {
+      "model": "resnet50",
+      "device": "rk3588",
+      "precision": "int8",
+      "runtime": "RKNN",
+      "metric": "fps",
+      "batch": 1,
+      "value": 112.5,
+      "coreFraction": 0.3333333333333333,
+      "notes": "resnet50-v2-7 (ONNX zoo, pre-activation ResNet-50 v2); same conv shapes and FLOPs as the v1.5 reference. Calibration anchor for the RK3588 (hardware.ts anchors); excluded from error statistics.",
+      "calibrationAnchor": true
+    },
+    {
+      "model": "yolov8n",
+      "device": "rk3588",
+      "precision": "int8",
+      "runtime": "RKNN",
+      "metric": "fps",
+      "batch": 1,
+      "value": 76.3,
+      "coreFraction": 0.3333333333333333
+    },
+    {
+      "model": "yolov8s",
+      "device": "rk3588",
+      "precision": "int8",
+      "runtime": "RKNN",
+      "metric": "fps",
+      "batch": 1,
+      "value": 38.6,
+      "coreFraction": 0.3333333333333333,
+      "calibrationAnchor": true,
+      "notes": "Calibration anchor for the RK3588 (hardware.ts anchors); excluded from error statistics."
+    },
+    {
+      "model": "yolov8m",
+      "device": "rk3588",
+      "precision": "int8",
+      "runtime": "RKNN",
+      "metric": "fps",
+      "batch": 1,
+      "value": 16.3,
+      "coreFraction": 0.3333333333333333
+    }
+  ]
+}

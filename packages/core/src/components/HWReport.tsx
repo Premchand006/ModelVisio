@@ -136,7 +136,9 @@ function Detail({ r }: { r: ScoreResult }) {
     {row("Model footprint", fB(r.memory.footprintBytes), r.memory.hardFail ? t.err : t.t1)}
     {row(hw.memType === "onchip" ? "On-chip budget" : "Device memory", fB(r.memory.budgetBytes))}
     {row("Headroom", r.memory.budgetBytes > 0 ? `${r.memory.headroom.toFixed(2)}×` : "unknown", r.memory.headroom >= 1.3 ? t.suc : r.memory.headroom >= 1 ? t.wrn : t.err)}
-    {row("Op coverage", `${Math.round(r.opSupport.coverage * 100)}%${r.opSupport.fallbackOps ? ` · ${r.opSupport.fallbackOps} CPU fallback` : ""}`)}
+    {row("Op coverage", r.opSupport.checked
+      ? `${Math.round(r.opSupport.coverage * 100)}%${r.opSupport.fallbackOps ? ` · ${r.opSupport.fallbackOps} CPU fallback` : ""}`
+      : "Not checked (no op rules)")}
     {r.banners.length > 0 && <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 2 }}>
       {r.banners.map((b, i) => <div key={i} style={{ fontSize: 8.5, lineHeight: 1.4, color: b.level === "error" ? t.err : b.level === "warn" ? t.wrn : t.t2 }}>• {b.msg}</div>)}
     </div>}

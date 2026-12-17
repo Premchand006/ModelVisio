@@ -1,0 +1,41 @@
+{
+  "source": {
+    "name": "Hailo Model Zoo",
+    "kind": "measured-vendor",
+    "urls": [
+      "https://github.com/hailo-ai/hailo_model_zoo/blob/master/docs/public_models/HAILO8/HAILO8_object_detection.rst",
+      "https://github.com/hailo-ai/hailo_model_zoo/blob/master/docs/public_models/HAILO8/HAILO8_classification.rst",
+      "https://github.com/hailo-ai/hailo_model_zoo/blob/master/docs/public_models/HAILO8L/HAILO8L_object_detection.rst",
+      "https://github.com/hailo-ai/hailo_model_zoo/blob/master/docs/public_models/HAILO8L/HAILO8L_classification.rst"
+    ],
+    "checked": "2026-12-16",
+    "version": "Hailo Dataflow Compiler v2.20.0",
+    "setup": "Host Intel Core i5-9400 @ 2.90GHz; PCIe Gen 3 x4; room temperature. Columns 'FPS (Batch Size=1)' and 'FPS (Batch Size=8)'. Streaming throughput, not 1/latency."
+  },
+  "points": [
+    { "model": "yolov8n", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 1036, "statedGops": 8.74 },
+    { "model": "yolov8n", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 1036, "statedGops": 8.74 },
+    { "model": "yolov8s", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 491, "statedGops": 28.6 },
+    { "model": "yolov8s", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 491, "statedGops": 28.6 },
+    { "model": "yolov8m", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 66.9, "statedGops": 78.93 },
+    { "model": "yolov8m", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 149, "statedGops": 78.93 },
+    { "model": "resnet50_v1", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 1372, "statedGops": 6.98, "calibrationAnchor": true, "notes": "Same network and figure as the device's ResNet-50 calibration anchor; excluded from error statistics." },
+    { "model": "resnet50_v1", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 1372, "statedGops": 6.98, "calibrationAnchor": true },
+    { "model": "resnet18", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 2718, "statedGops": 3.64 },
+    { "model": "resnet18", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 2718, "statedGops": 3.64 },
+    { "model": "mobilenet_v2", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 2597, "statedGops": 0.62 },
+    { "model": "mobilenet_v2", "device": "hailo8", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 2597, "statedGops": 0.62 },
+    { "model": "yolov8n", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 201, "statedGops": 8.74 },
+    { "model": "yolov8n", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 437, "statedGops": 8.74 },
+    { "model": "yolov8s", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 110, "statedGops": 28.6 },
+    { "model": "yolov8s", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 208, "statedGops": 28.6 },
+    { "model": "yolov8m", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 50.7, "statedGops": 78.93 },
+    { "model": "yolov8m", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 87.0, "statedGops": 78.93 },
+    { "model": "resnet50_v1", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 138, "statedGops": 6.98 },
+    { "model": "resnet50_v1", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 502, "statedGops": 6.98 },
+    { "model": "resnet18", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 1281, "statedGops": 3.64 },
+    { "model": "resnet18", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 1281, "statedGops": 3.64 },
+    { "model": "mobilenet_v2", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 1, "value": 1738, "statedGops": 0.62 },
+    { "model": "mobilenet_v2", "device": "hailo8l", "precision": "int8", "runtime": "HailoRT", "metric": "fps", "batch": 8, "value": 1738, "statedGops": 0.62 }
+  ]
+}

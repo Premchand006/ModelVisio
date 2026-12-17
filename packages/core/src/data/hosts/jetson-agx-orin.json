@@ -1,0 +1,30 @@
+{
+  "id": "jetson-agx-orin",
+  "name": "Jetson AGX Orin 64GB (12-core A78AE)",
+  "cpu": {
+    "cores": 12,
+    "usableCores": 11,
+    "description": "12-core Arm Cortex-A78AE v8.2 64-bit CPU 3MB L2 + 6MB L3",
+    "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+    "date": "2026-12-16"
+  },
+  "decode": {
+    "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+    "date": "2026-12-16",
+    "complete": false,
+    "codecs": {
+      "h265": {
+        "streams1080p30": 22,
+        "derivation": "Video Decode '1x 8K30 (H.265) 3x 4K60 (H.265) 7x 4K30 (H.265) 11x 1080p60 (H.265) 22x 1080p30 (H.265)': first column, AGX Orin (column alignment read from the flattened table; the next column lists 23x)."
+      }
+    },
+    "note": "Only H.265 figures were read; H.264 capacity is not modelled."
+  },
+  "costs": {
+    "estimate": true,
+    "preprocessMsPerMP": 2.2,
+    "nmsMsPer1kCandidates": 0.11,
+    "swDecodeMsPer1080pFrame": 9,
+    "note": "Assumed per-frame CPU costs, not measured: scaled from a 2.4 GHz Cortex-A76 baseline (resize + normalize 2.0 ms per source megapixel, NMS 0.1 ms per 1,000 candidates, software H.264/H.265 decode 8 ms per 1080p frame). Phase 4 replaces these with measurements on real boards. Clock not stated on the page read; assumed 2.2 GHz. DeepStream/VPI can move preprocessing to the GPU, so this is pessimistic for Jetson."
+  }
+}

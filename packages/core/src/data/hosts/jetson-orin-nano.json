@@ -1,0 +1,30 @@
+{
+  "id": "jetson-orin-nano",
+  "name": "Jetson Orin Nano (6-core A78AE)",
+  "cpu": {
+    "cores": 6,
+    "usableCores": 5,
+    "description": "6-core Arm Cortex-A78AE v8.2 64-bit CPU, CPU Frequency 1.7 GHz",
+    "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/",
+    "date": "2026-12-16"
+  },
+  "decode": {
+    "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/",
+    "date": "2026-12-16",
+    "complete": false,
+    "codecs": {
+      "h265": {
+        "streams1080p30": 11,
+        "derivation": "Video Decode '1x 4K60 (H.265) 2x 4K30 (H.265) 5x 1080p60 (H.265) 11x 1080p30 (H.265)': the only column without 8K decode, i.e. the Orin Nano (column alignment read from the flattened table)."
+      }
+    },
+    "note": "Only H.265 figures were read; H.264 capacity is not modelled."
+  },
+  "costs": {
+    "estimate": true,
+    "preprocessMsPerMP": 2.8,
+    "nmsMsPer1kCandidates": 0.14,
+    "swDecodeMsPer1080pFrame": 11,
+    "note": "Assumed per-frame CPU costs, not measured: scaled from a 2.4 GHz Cortex-A76 baseline (resize + normalize 2.0 ms per source megapixel, NMS 0.1 ms per 1,000 candidates, software H.264/H.265 decode 8 ms per 1080p frame). Phase 4 replaces these with measurements on real boards. Scaled to 1.7 GHz. DeepStream/VPI can move preprocessing to the GPU, so this is pessimistic for Jetson."
+  }
+}

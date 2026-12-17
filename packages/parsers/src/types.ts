@@ -49,6 +49,9 @@ export type Model = {
   producer?: string;
   irVersion?: number;
   doc?: string;
+  /** Key/value metadata stored in the file (ONNX metadata_props). Ultralytics
+   *  exports write names, task, imgsz, stride, batch, end2end and args. */
+  metadata?: Record<string, string>;
   // Caveats about the numbers above (e.g. FLOPs partial because the input
   // resolution is dynamic, or weight stats absent because they live in a
   // companion file). Shown to the user beside the stats.

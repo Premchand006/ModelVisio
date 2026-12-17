@@ -1,0 +1,19 @@
+{
+  "source": {
+    "name": "Qualcomm AI Hub model cards",
+    "kind": "measured-vendor",
+    "urls": [
+      "https://huggingface.co/qualcomm/YOLOv8-Detection",
+      "https://huggingface.co/qualcomm/ResNet50",
+      "https://huggingface.co/qualcomm/MobileNet-v2"
+    ],
+    "checked": "2026-12-16",
+    "version": "AI Hub Models v0.69.0 (QAIRT 2.51, ONNX Runtime 1.30.0)",
+    "setup": "Device 'Qualcomm Dragonwing QCS6490', primary compute unit NPU, precision w8a8. TFLITE runtime rows used (one runtime per model so no pair is counted three times)."
+  },
+  "points": [
+    { "model": "yolov8n", "device": "rb6", "precision": "int8", "runtime": "TFLite", "metric": "latency_ms", "batch": 1, "value": 4.166, "notes": "YOLOv8-N, 640x640." },
+    { "model": "resnet50", "device": "rb6", "precision": "int8", "runtime": "TFLite", "metric": "latency_ms", "batch": 1, "value": 2.597, "notes": "torchvision ResNet-50 (v1.5)." },
+    { "model": "mobilenet_v2", "device": "rb6", "precision": "int8", "runtime": "TFLite", "metric": "latency_ms", "batch": 1, "value": 1.109 }
+  ]
+}

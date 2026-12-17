@@ -19,8 +19,8 @@ describe("component render smoke (offline, no DOM)", () => {
   it("App renders the landing screen without throwing", () => {
     const html = renderToStaticMarkup(h(App));
     expect(html).toContain("Drop a model file here");
-    expect(html).toContain("Analyze");
-    expect(html).toContain("Ship");
+    expect(html).toContain("Decide");
+    expect(html).toContain("Fit &amp; deploy");
   });
 
   it("App landing hides the download buttons inside the VS Code WebView, keeps GitHub", () => {

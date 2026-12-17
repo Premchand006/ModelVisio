@@ -49,6 +49,12 @@ const GraphPanel = lazyNamed(() => import("./components/Graph/GraphPanel"), "Gra
 const Inspector = lazyNamed(() => import("./components/Inspector"), "Inspector");
 const CompilerChecker = lazyNamed(() => import("./components/CompilerChecker"), "CompilerChecker");
 const HWReport = lazyNamed(() => import("./components/HWReport"), "HWReport");
+const Decide = lazyNamed(() => import("./components/decide/Decide"), "Decide");
+const Preflight = lazyNamed(() => import("./components/preflight/Preflight"), "Preflight");
+const Diagnose = lazyNamed(() => import("./components/diagnose/Diagnose"), "Diagnose");
+// The shared decision report (#report=…) loads on its own, outside the workspace.
+const ReportView = lazy(() => import("./components/report/ReportView").then((m) => ({ default: m.ReportView })));
+const reportToken = () => (typeof location !== "undefined" && location.hash.startsWith("#report=") ? location.hash.slice("#report=".length) : null);
 const Converter = lazyNamed(() => import("./components/Converter"), "Converter");
 const DeployRecipe = lazyNamed(() => import("./components/DeployRecipe"), "DeployRecipe");
 const Chat = lazyNamed(() => import("./components/Chat"), "Chat");
@@ -72,9 +78,11 @@ const GhIcon = ({ size = 15 }: { size?: number }) => (
 
 // One-line summary per workflow stage, for the landing page.
 const STAGE_BLURB: Record<string, string> = {
-  analyze: "An interactive graph with a per-layer inspector, compiler pre-flight for each target, and a hardware-fit score for 21 edge accelerators.",
-  optimize: "Ranked fixes with estimated latency and size impact, bottleneck investigation, a Pareto search and on-device benchmarks.",
-  ship: "Format conversion, ready-to-run TensorRT, HailoRT and RKNN scripts, a deployment agent, fleet simulation and a model registry.",
+  decide: "State your streams, FPS, latency, power and budget. See which edge setups pass, how many units each site needs, and the cost per stream per month, with sources.",
+  understand: "An interactive graph with a per-layer inspector, roofline detail for 21 edge accelerators, and per-layer quantization sensitivity.",
+  fit: "Compiler pre-flight per target with undoable fixes, ranked recommendations, a Pareto search, conversion kits and TensorRT, HailoRT and RKNN scripts.",
+  verify: "Run the model on this device with onnxruntime-web and compare against the estimate.",
+  labs: "Experimental tools: bottleneck investigation, a deployment agent, fleet simulation and a model registry.",
 };
 
 /** Imperative handle a shell can use to drive the app (e.g. native menus). */
@@ -95,6 +103,12 @@ export function App({
   /** Controlled theme from the host (e.g. VS Code editor theme). Live-synced. */
   themeOverride?: ThemeName;
 }) {
+  const [report, setReport] = useState<string | null>(reportToken);
+  useEffect(() => {
+    const onHash = () => setReport(reportToken());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const [theme, setTheme] = useState<ThemeName>(themeOverride ?? initialTheme);
   useEffect(() => { if (themeOverride) setTheme(themeOverride); }, [themeOverride]);
   // Fetch the workspace chunks once the landing page is idle, so opening a model doesn't wait on them.
@@ -110,8 +124,16 @@ export function App({
   const [sel, setSel] = useState<ModelLayer | null>(null);
   // Undo stack of pre-fix model snapshots, so applied compiler fixes are reversible.
   const [fixUndo, setFixUndo] = useState<Model[]>([]);
-  const [rightTab, setRightTab] = useState("inspector");
+  // Decide is the home after a model opens (plan §4).
+  const [rightTab, setRightTab] = useState("decide");
   const [graphColor, setGraphColor] = useState<ColorMode>("none");
+  // Per-layer accuracy from an imported conversion report (Verify → Diagnose).
+  const [diagQuality, setDiagQuality] = useState<Map<number, number> | null>(null);
+  // Layer ids belong to the model the report was matched against: drop the overlay when it changes.
+  useEffect(() => {
+    setDiagQuality(null);
+    setGraphColor((c) => (c === "accuracy" ? "none" : c));
+  }, [model]);
   const [drag, setDrag] = useState(false);
   // When set, shows the full-screen "Building" (coming-soon) page for a surface
   // that isn't shipped yet, e.g. the desktop app or VS Code extension.
@@ -280,6 +302,8 @@ export function App({
     // loadDemo/clearModel only touch state setters and refs, so they are stable in effect.
   }, [model, theme]);
 
+  if (report) return <Suspense fallback={null}><ReportView token={report} /></Suspense>;
+
   return <ThemeCtx.Provider value={t}>
     <ErrorBoundary>
     {dlPanel && <DownloadPanel detected={os} onClose={closeDlPanel} />}
@@ -377,7 +401,7 @@ export function App({
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14 }}>
-              {TOOL_GROUPS.filter((g) => g.id !== "copilot").map((g, i) => (
+              {TOOL_GROUPS.filter((g) => g.id !== "copilot" && g.id !== "labs").map((g, i) => (
                 <div key={g.id} style={{ padding: 18, border: `1px solid ${t.bdr}`, borderRadius: 12, background: t.bg1, display: "flex", flexDirection: "column", gap: 9 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span style={{ width: 30, height: 30, borderRadius: 8, background: t.bg2, color: t.acc, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={g.id} size={16} /></span>
@@ -426,7 +450,7 @@ export function App({
               On narrow viewports it stacks vertically and the splitter is hidden. */}
           <div style={{ flex: 1, display: "flex", flexDirection: narrow ? "column" : "row", overflow: "hidden" }}>
             <Suspense fallback={<div role="status" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: t.t2 }}>Loading graph…</div>}>
-              <GraphPanel model={model} selected={sel} onSelect={setSel} streaming={!!streamProg} colorMode={graphColor} onColorModeChange={setGraphColor} />
+              <GraphPanel model={model} selected={sel} onSelect={setSel} streaming={!!streamProg} colorMode={graphColor} onColorModeChange={setGraphColor} accuracy={diagQuality} />
             </Suspense>
 
             {!narrow && (
@@ -447,6 +471,9 @@ export function App({
               <div role="tabpanel" style={{ flex: 1, overflow: "auto", padding: 10 }}>
                 <Suspense fallback={<div role="status" style={{ fontSize: 11.5, color: t.t2, padding: 6 }}>Loading…</div>}>
                 {streamProg && sideTab === "parsing" && <div style={{ fontSize: 11.5, color: t.t2, lineHeight: 1.6, padding: 6 }}>Parsing… {streamProg.pct}%. This panel opens once the whole model has loaded; the Inspector works now.</div>}
+                {sideTab === "decide" && <Decide model={model} />}
+                {sideTab === "preflight" && <Preflight model={model} />}
+                {sideTab === "diagnose" && <Diagnose model={model} onSelectLayer={setSel} onShowOnGraph={(q) => { setDiagQuality(q); setGraphColor("accuracy"); }} />}
                 {sideTab === "inspector" && <Inspector layer={sel} model={model} />}
                 {sideTab === "compiler" && <CompilerChecker model={model} onApplyFix={onApplyFix} onUndo={onUndoFix} undoDepth={fixUndo.length} />}
                 {sideTab === "hardware" && <HWReport model={model} />}

@@ -1,0 +1,51 @@
+{
+  "id": "jetson-orin-nano-super",
+  "name": "NVIDIA Jetson Orin Nano Super Developer Kit",
+  "deviceIds": [
+    "orin_nano_super"
+  ],
+  "hostId": "jetson-orin-nano",
+  "toolchain": "tensorrt",
+  "integrationDays": 1,
+  "bom": [
+    {
+      "part": "Jetson Orin Nano Super Developer Kit",
+      "role": "accelerator",
+      "price": {
+        "amount": 449.0,
+        "currency": "USD",
+        "kind": "retail",
+        "source": "https://www.seeedstudio.com/NVIDIAr-Jetson-Orintm-Nano-Developer-Kit-p-5617.html",
+        "date": "2026-12-16",
+        "region": "US",
+        "note": "Seeed Studio (authorized distributor), limited to 1 per customer. NVIDIA's launch list price was $249 (blog, 2024-12-17)."
+      }
+    },
+    {
+      "part": "microSD card 64GB",
+      "role": "storage",
+      "price": {
+        "amount": 12.79,
+        "currency": "USD",
+        "kind": "retail",
+        "source": "https://www.adafruit.com/product/6011",
+        "date": "2026-12-16",
+        "region": "US",
+        "note": "The dev kit boots JetPack from microSD. Price of the official Raspberry Pi A2 64GB card from Adafruit's search listing; out of stock when checked."
+      }
+    }
+  ],
+  "powerW": {
+    "typ": 15,
+    "max": 25
+  },
+  "powerSource": {
+    "source": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/",
+    "date": "2026-12-16",
+    "estimate": true,
+    "note": "The page states 'Power 7W–25W'; max is the official 25 W. Typical 15 W assumes a mid power mode."
+  },
+  "notes": [
+    "The dev kit includes its power supply. Priced at current retail, which is well above NVIDIA's 2024 list price."
+  ]
+}

@@ -7,6 +7,46 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
 
 ### Added
 
+- **Decision engine (core, not yet in the UI).** Picks edge hardware by pass/fail gates (memory,
+  compile, latency, throughput, power, budget, streams), then ranks the units that pass by total cost
+  of ownership: hardware with import duty and tax, energy, and integration shared across sites. It
+  reports how many units each site needs, the cost per stream per month, units that are close (and
+  how much more FPS they need), the cost-vs-headroom Pareto front, the fleet size at which the
+  cheapest option changes, stale prices, and the formula and sources behind every number.
+- An adapter that runs the engine on a parsed model, with FPS ranges and source badges (measured,
+  calibrated, datasheet, guess).
+- **Decide screen, now the first thing you see after opening a model.** State what you need
+  (streams, FPS, latency, power cap, budget, years, tariff, currency) and see which setups pass,
+  how many units each site needs, and the cost per stream per month. Every number expands to its
+  formula and sources, a fleet slider shows where the cheapest setup changes, and you can type in
+  a price that is missing. Your inputs stay in your browser.
+- **Back-test against public measurements.** The FPS estimates are checked against 34 published
+  vendor figures (Hailo Model Zoo, RKNN Model Zoo, Qualcomm AI Hub, Coral). Each vendor's error
+  sets how wide the FPS range is, and a vendor whose estimates are more than 50% off shows only
+  measured numbers. When your model is a known network (YOLOv8n/s/m, ResNet-18/50, MobileNetV2),
+  the vendor's measured figure is used directly, with its link. Full table:
+  [docs/backtest.md](docs/backtest.md).
+- **Host pipeline.** Each setup now accounts for the board around the accelerator: hardware video
+  decode limits how many camera streams one unit takes (from the vendors' spec pages), and the CPU
+  work of decoding, resizing and NMS can cap FPS below what the accelerator could do. A Raspberry Pi 5
+  has no H.264 decoder, so with H.264 cameras its CPU, not the AI HAT+, is often the limit; the Decide
+  screen marks such setups "Host-limited". Choose your camera codec and resolution in the requirement.
+- **Pre-flight checklist** under Fit & deploy: for a chosen target (TensorRT, Hailo-8L/8/10H, RK3588,
+  Coral, OpenVINO) it checks the class count against the model's names and your label list, the input
+  preprocessing, static input size, unsupported ops, where NMS runs, the INT8 calibration set and
+  quantization-sensitive layers, and gives the Ultralytics export command for that target.
+- **Conversion diagnosis** under Verify: drop in the per-layer accuracy report your converter
+  already makes (RKNN-Toolkit2 error_analysis.txt, Polygraphy results.json comparing ONNX Runtime and
+  TensorRT, or a per-layer SNR / cosine table such as Hailo's noise analysis) and see the likely
+  cause (input preprocessing, a quantization range problem at a few layers, error building up, or
+  post-processing), the fix, and the graph coloured by how far each layer drifted.
+- **Decision report**: open a printable report of the decision or copy a share link. The link holds
+  the results only, never the model.
+- The app's tools are regrouped into one path: Decide, Understand, Fit & deploy, Verify, plus Labs
+  for the experimental tools.
+- **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson
+  Orin Nano Super and AGX Orin; Radxa ROCK 5B+) with prices linked to where they were read and
+  dated. Prices that could not be verified are left blank for you to fill in, not guessed.
 - **Search and social discoverability for the website.** The page now ships crawlable landing
   content (features, supported formats and an FAQ) for search engines, AI answer engines and
   link previews that don't run JavaScript. The app replaces it as soon as it loads.
@@ -28,8 +68,33 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   deploy.
 - Issue forms for bug reports and feature requests, and a pull request template.
 
+Data version 2026-12-16. Back-test (batch-1 points; calibration anchors excluded):
+
+| Vendor | Points | Median error | Range used (±u) | Estimates shown |
+| --- | ---: | ---: | ---: | --- |
+| Hailo | 11 | 41% | 77% | Yes |
+| Rockchip | 3 | 8% | 50% (default) | Yes |
+| Qualcomm | 3 | 27% | 50% (default) | Yes |
+| NVIDIA | 1 | 22% | 50% (default) | Yes |
+| Google (Coral) | 2 | 19% | 50% (default) | Yes |
+
 ### Changed
 
+- **Roofline estimates.** Peak activation memory now counts tensors kept alive by skip connections.
+  Activation traffic skips the intermediates that compilers fuse (Conv+BN+Act, Conv+Add+Act), which
+  raises estimates for DRAM-bound devices by about 15–23% on the demo model. A batched throughput
+  figure sits beside the batch-1 one.
+- The workload type (classifier, detector, transformer) is read from the graph only. ResNet-style
+  classifiers were classed as detectors, and renaming a file could change the result.
+- Devices with no operator rules show op coverage as "Not checked" instead of 100%.
+- **NVIDIA Jetson figures corrected.** Orin Nano and Orin NX used NVIDIA's sparse INT8 TOPS as if
+  dense, overstating them by 2× next to AGX Orin. A Jetson Orin Nano Super entry is added.
+- **Calibration reproduces its own benchmark.** A device calibrated from a published measurement now
+  reproduces that measurement exactly. RK3588 is calibrated from Rockchip's figures (error on held-out
+  models fell from 59% to 8%). AGX Orin's MLPerf figure cannot be reproduced by the memory model, so
+  it is no longer used, and the reference page no longer calls AGX Orin calibrated.
+- Hailo-8 and Hailo-8L no longer reject models larger than their on-chip memory. Hailo's own
+  benchmarks show such models running in several passes, so this is now marked unchecked.
 - **Faster first load.** The landing page now downloads 244 KB of JavaScript instead of 971 KB
   (79 KB instead of 323 KB compressed). The graph and the tool panels load in the background and
   are ready by the time a model opens.

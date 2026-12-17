@@ -6,7 +6,7 @@
 import type { Model, ModelLayer } from "@modelvisio/parsers";
 import type { QuantAnalysis } from "../../quant/sensitivity";
 
-export type ColorMode = "none" | "q8" | "q4" | "flops" | "params" | "mem";
+export type ColorMode = "none" | "q8" | "q4" | "flops" | "params" | "mem" | "accuracy";
 
 export const COLOR_MODES: { id: ColorMode; label: string }[] = [
   { id: "none", label: "None" },
@@ -15,6 +15,7 @@ export const COLOR_MODES: { id: ColorMode; label: string }[] = [
   { id: "flops", label: "FLOPs" },
   { id: "params", label: "Params" },
   { id: "mem", label: "Memory" },
+  { id: "accuracy", label: "Conversion accuracy (report)" },
 ];
 
 // matplotlib viridis, 9 evenly spaced stops.
@@ -62,9 +63,18 @@ const fmtB = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "MB" : n >= 1e3 ?
  * Quant modes use the per-channel risk (0..1, linear); size metrics use a log
  * scale over the model's own nonzero range.
  */
-export function computeNodeColors(model: Model, mode: ColorMode, naColor: string, quant?: QuantAnalysis | null): NodeColoring | null {
+export function computeNodeColors(model: Model, mode: ColorMode, naColor: string, quant?: QuantAnalysis | null, accuracy?: ReadonlyMap<number, number> | null): NodeColoring | null {
   if (mode === "none") return null;
   const colors = new Map<number, string>();
+
+  if (mode === "accuracy") {
+    // 0 = far from float … 1 = matches float, from an imported vendor report.
+    for (const l of model.layers) {
+      const q = accuracy?.get(l.id);
+      colors.set(l.id, q == null ? naColor : viridis(q));
+    }
+    return { colors, legend: { label: "Conversion accuracy (imported report)", min: "worse", max: "matches float", scale: "linear", naLabel: "not in report" } };
+  }
 
   if (mode === "q8" || mode === "q4") {
     for (const l of model.layers) {
