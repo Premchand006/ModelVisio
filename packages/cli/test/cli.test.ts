@@ -50,6 +50,12 @@ beforeAll(() => {
   writeFileSync(join(dir, "a-copy.onnx"), onnx());
   writeFileSync(join(dir, "b.onnx"), onnx({ hw: 128, ch: 64, extra: true }));
   writeFileSync(join(dir, "junk.bin2"), new Uint8Array([1, 2, 3, 4]));
+  writeFileSync(join(dir, "big.onnx"), onnx({ hw: 1280, ch: 256 })); // ~23 GFLOPs: accelerator-bound
+  writeFileSync(join(dir, "small.onnx"), onnx({ hw: 320, ch: 32 }));
+  const agx = { unitId: "jetson-agx-orin-64", part: "Jetson AGX Orin 64GB Developer Kit", amount: 1999, currency: "USD" };
+  writeFileSync(join(dir, "req.json"), JSON.stringify({ streams: 16, fpsPerStream: 30, codec: "h265", sites: 20, prices: [agx] }));
+  writeFileSync(join(dir, "req-impossible.json"), JSON.stringify({ streams: 4, fpsPerStream: 15, latencyP95Ms: 0.001 }));
+  writeFileSync(join(dir, "req-bad.json"), JSON.stringify({ streams: 4, fps: 15 }));
 });
 afterAll(() => { rmSync(dir, { recursive: true, force: true }); });
 
@@ -240,5 +246,51 @@ describe("bundled binary", () => {
     const c = spawnSync(process.execPath, [bin, "check", join(dir, "b.onnx"), "--max-size-mb", "0.001"], { encoding: "utf8" });
     expect(c.status).toBe(1);
     expect(c.stdout).toContain("FAILED");
+  });
+});
+
+describe("cost (plan C5: cost-aware CI gate)", () => {
+  it("says what a change does in money and fails over the allowed increase", async () => {
+    const r = await cli("cost", "big.onnx", "--requirement", "req.json", "--baseline", "small.onnx", "--max-cost-increase", "20");
+    expect(r.code).toBe(1);
+    expect(r.stdout).toMatch(/Cost per stream rises from \$[\d.]+ to \$[\d.]+ per month \(\+\d+\.\d%\)/);
+    expect(r.stdout).toMatch(/now needs \d+ units per site \(was \d+\)/);
+    expect(r.stdout).toMatch(/Cost increase vs baseline: .* FAILED/);
+  });
+
+  it("passes when the increase is within the limit (same model both sides)", async () => {
+    const r = await cli("cost", "small.onnx", "--requirement", "req.json", "--baseline", "small.onnx", "--max-cost-increase", "5");
+    expect(r.code).toBe(0);
+    expect(r.stdout).toMatch(/Cost per stream is unchanged at/);
+  });
+
+  it("markdown for the PR comment / job summary, json for tooling", async () => {
+    const md = await cli("cost", "big.onnx", "--requirement", "req.json", "--baseline", "small.onnx", "--format", "markdown");
+    expect(md.stdout).toContain("## ModelVisio cost check");
+    expect(md.stdout).toMatch(/\| Setup \| Result \| Units \| Per stream \/ month \| Before \|/);
+    const js = JSON.parse((await cli("cost", "small.onnx", "--requirement", "req.json", "--json")).stdout);
+    expect(js.cheapest.group).toBe("pass");
+    expect(js.cheapest.perStreamMonth).toBeGreaterThan(0);
+  });
+
+  it("fails when nothing meets the requirement, with a reason", async () => {
+    const r = await cli("cost", "small.onnx", "--requirement", "req-impossible.json");
+    expect(r.code).toBe(1);
+    expect(r.stdout).toMatch(/A setup meets the requirement: no setup passes every gate FAILED/);
+  });
+
+  it("check --requirement adds the cost gate to the normal check", async () => {
+    const ok = await cli("check", "small.onnx", "--target", "rk3588", "--requirement", "req.json", "--max-cost-per-stream", "1000");
+    expect(ok.code).toBe(0);
+    expect(ok.stdout).toMatch(/\[cost\] Cost per stream per month: .* ok/);
+    const tight = await cli("check", "small.onnx", "--target", "rk3588", "--requirement", "req.json", "--max-cost-per-stream", "0.01");
+    expect(tight.code).toBe(1);
+  });
+
+  it("rejects bad requirement files and flag combinations with exit 2", async () => {
+    expect((await cli("cost", "small.onnx", "--requirement", "req-bad.json")).stderr).toMatch(/unknown field\(s\) fps/);
+    expect((await cli("cost", "small.onnx", "--requirement", "nope.json")).code).toBe(2);
+    expect((await cli("cost", "small.onnx", "--requirement", "req.json", "--max-cost-increase", "5")).stderr).toMatch(/needs --baseline/);
+    expect((await cli("check", "small.onnx", "--max-cost-per-stream", "5")).stderr).toMatch(/needs --requirement/);
   });
 });

@@ -1,7 +1,8 @@
 name: ModelVisio check
 description: >
-  Compiler-compatibility pre-flight, size/latency budgets and a version diff
-  against a baseline ref for neural-network model files. Writes a markdown
+  Compiler-compatibility pre-flight, size/latency budgets, a version diff
+  against a baseline ref, and an optional cost check (which edge setup meets
+  a requirement and what it costs per stream) for neural-network model files. Writes a markdown
   report to the job summary and fails the step when a check fails.
 author: ModelVisio
 
@@ -36,6 +37,19 @@ inputs:
   latency-tolerance:
     description: Percent latency increase tolerated before the diff calls it a regression.
     default: "5"
+  requirement:
+    description: >
+      Path to a requirement JSON (streams, fpsPerStream, latencyP95Ms, sites,
+      years, currency, optional prices and units). Adds the cost check: which
+      edge setup meets it and what it costs per stream per month, compared
+      with baseline-ref when that is set. Empty skips it.
+    default: ""
+  max-cost-per-stream:
+    description: Fail when the cheapest passing setup costs more than this per stream per month (requirement's currency).
+    default: ""
+  max-cost-increase:
+    description: Fail when the cheapest cost per stream rises more than this percent vs baseline-ref.
+    default: ""
   junit-path:
     description: Also write a JUnit XML report to this path (for test-report actions).
     default: ""
@@ -89,6 +103,9 @@ runs:
         MV_FAIL_REGRESSION: ${{ inputs.fail-on-regression }}
         MV_LAT_TOL: ${{ inputs.latency-tolerance }}
         MV_JUNIT: ${{ inputs.junit-path }}
+        MV_REQUIREMENT: ${{ inputs.requirement }}
+        MV_MAX_COST: ${{ inputs.max-cost-per-stream }}
+        MV_MAX_COST_INC: ${{ inputs.max-cost-increase }}
         MV_REGISTRY: ${{ inputs.registry }}
       run: |
         set -uo pipefail
@@ -132,7 +149,7 @@ runs:
           i=0
           for f in "${files[@]}"; do
             i=$((i + 1))
-            # Keep the new file's basename: the scorer's workload class looks at the name.
+            # Keep the new file's basename so the report names match.
             mkdir -p "$base_dir/$i"
             base="$base_dir/$i/$(basename "$f")"
             if ! git show "$MV_BASELINE:./$f" > "$base" 2>/dev/null; then
@@ -148,6 +165,23 @@ runs:
             modelvisio "${dargs[@]}"
             rc=$?
             if [ $rc -eq 1 ]; then echo "::error::ModelVisio: regression in $f vs $MV_BASELINE"; [ $status -eq 0 ] && status=1; elif [ $rc -ne 0 ]; then status=$rc; fi
+          done
+        fi
+
+        if [ -n "$MV_REQUIREMENT" ]; then
+          i=0
+          for f in "${files[@]}"; do
+            i=$((i + 1))
+            cargs=( cost "$f" --requirement "$MV_REQUIREMENT" --format text --summary "$report" )
+            [ -n "$MV_MAX_COST" ] && cargs+=( --max-cost-per-stream "$MV_MAX_COST" )
+            base="$RUNNER_TEMP/modelvisio-baseline/$i/$(basename "$f")"
+            if [ -n "$MV_BASELINE" ] && [ -s "$base" ] && ! head -c 200 "$base" | grep -q "git-lfs.github.com/spec"; then
+              cargs+=( --baseline "$base" )
+              [ -n "$MV_MAX_COST_INC" ] && cargs+=( --max-cost-increase "$MV_MAX_COST_INC" )
+            fi
+            modelvisio "${cargs[@]}"
+            rc=$?
+            if [ $rc -eq 1 ]; then echo "::error::ModelVisio: cost check failed for $f"; [ $status -eq 0 ] && status=1; elif [ $rc -ne 0 ]; then status=$rc; fi
           done
         fi
 
