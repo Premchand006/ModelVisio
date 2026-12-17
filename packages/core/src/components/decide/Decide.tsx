@@ -11,10 +11,10 @@ import type { ThemePalette } from "../../theme/theme";
 import { FS, MIN_TARGET, NUM, SP } from "../../theme/typography";
 import { Icon, type IconName } from "../Icon";
 import {
-  applyPriceOverrides, breakEven, decide, explainVerdict, perfsForUnits, streamSpecOf,
+  applyPriceOverrides, breakEven, decide, explainVerdict, findCheapestPaths, perfsForUnits, streamSpecOf, ACCURACY_SOURCE,
   DATA_VERSION, DEFAULT_FX, DEFAULT_REQUIREMENT, GATE_ORDER, UNITS,
   type Currency, type DeployUnit, type EngineOptions, type FxRates, type PriceOverride,
-  type Requirement, type Trace, type UnitPerf, type Verdict,
+  type CheapestPath, type Requirement, type Trace, type UnitPerf, type Verdict,
 } from "../../decision";
 import { GATE_LABEL, GATE_STATUS_LABEL, SOURCE_LABEL, chip, fps, headline, money, num, type Tone } from "./format";
 import { REPORT_HASH, buildReport, encodeReport } from "../../report/share";
@@ -56,6 +56,7 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
   const opts: EngineOptions = useMemo(() => ({ fx, today }), [fx, today]);
   const d = useMemo(() => decide(units, perfs, req, opts), [units, perfs, req, opts]);
   const flips = useMemo(() => breakEven(units, perfs, req, opts), [units, perfs, req, opts]);
+  const paths = useMemo(() => findCheapestPaths(model, units, req, opts, { stream }), [model, units, req, opts, stream]);
 
   const setPrice = (unitId: string, part: string, amount: number | null) => {
     const rest = overrides.filter((o) => !(o.unitId === unitId && o.part === part));
@@ -88,6 +89,8 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
       <FleetSlider req={req} onChange={setReq} flips={flips} names={byId} />
 
       <div role="status" style={{ fontSize: FS.label, color: t.t2 }}>{counts || "No setups to compare"}</div>
+
+      {paths.paths.length > 0 && <MakeItFit paths={paths.paths.slice(0, 3)} nothingPasses={!d.passing.length} currency={req.currency} />}
 
       <Group title="Ranked by total cost" hint="Pass every gate you set. Cheapest per site first." t={t}>{d.passing.map(card)}</Group>
       <Group title="Add a price to compare" hint="These pass the gates, but part of the bill of materials has no verified price." t={t}>{d.unpriced.map(card)}</Group>
@@ -461,6 +464,31 @@ function ReportActions({ make }: { make: () => Promise<string> }) {
         catch { setMsg("Could not copy; open the report and copy its address."); }
       }}>Copy share link</button>
       {msg && <span role="status" style={{ fontSize: FS.label, color: t.t2 }}>{msg}</span>}
+    </section>
+  );
+}
+
+/** Cheapest-path finder (C4): the changes that make a setup pass, or make it much cheaper. */
+function MakeItFit({ paths, nothingPasses, currency }: { paths: CheapestPath[]; nothingPasses: boolean; currency: Currency }) {
+  const t = useT();
+  return (
+    <section aria-label="Make it fit" style={{ display: "flex", flexDirection: "column", gap: SP[2], padding: SP[3], borderRadius: 8,
+      border: `1px solid ${nothingPasses ? t.wrn + "88" : t.bdr}`, background: nothingPasses ? t.wrn + "12" : t.bg2 }}>
+      <div>
+        <h3 style={{ margin: 0, fontSize: FS.body, color: t.t0 }}>{nothingPasses ? "Nothing passes. Make it fit:" : "Cheaper with a change"}</h3>
+        <div style={{ fontSize: FS.label, color: t.t2 }}>Each change is re-run through the same estimates and costs.</div>
+      </div>
+      {paths.map((p) => (
+        <div key={p.change.label} style={{ borderTop: `1px solid ${t.bdr}`, paddingTop: SP[2], fontSize: FS.label, lineHeight: 1.5 }}>
+          <div style={{ fontSize: FS.body, color: t.t0 }}>
+            <b>{p.change.label}</b>: {p.unitName} {p.newlyPassing.includes(p.verdict.unitId) ? "passes" : "is cheapest"} at{" "}
+            <span style={NUM}>{money(p.verdict.tco.perStreamMonth, currency)}</span> per stream per month
+            {p.saving != null && p.saving > 0 && <> ({Math.round(p.saving * 100)}% less per site)</>}.
+          </div>
+          {p.change.accuracy && <div style={{ color: t.t1 }}>Accuracy: {p.change.accuracy} (<a href={ACCURACY_SOURCE} target="_blank" rel="noreferrer noopener" style={{ color: t.acc }}>source</a>)</div>}
+          <div style={{ color: t.t3 }}>{p.change.caveat}</div>
+        </div>
+      ))}
     </section>
   );
 }
