@@ -42,6 +42,14 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   post-processing), the fix, and the graph coloured by how far each layer drifted.
 - **Decision report**: open a printable report of the decision or copy a share link. The link holds
   the results only, never the model.
+- **Make it fit.** When no setup meets the requirement, or a change would make the cheapest one at
+  least 10% cheaper, the Decide screen shows what to change and what it buys: a smaller input size,
+  or a smaller variant of a known network with its published accuracy cost (for example YOLOv8m →
+  YOLOv8s, mAP 49.9 → 44.6).
+- **Cost check in CI.** `modelvisio cost model.onnx --requirement req.json --baseline old.onnx`
+  reports in money what a model change does ("cost per stream rises from $1.71 to $7.27; Orin Nano
+  Super now needs 8 units") and can fail the build over a limit. The GitHub Action gains
+  `requirement`, `max-cost-per-stream` and `max-cost-increase` inputs.
 - The app's tools are regrouped into one path: Decide, Understand, Fit & deploy, Verify, plus Labs
   for the experimental tools.
 - **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson
