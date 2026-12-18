@@ -5,6 +5,7 @@ import { chatProviderFromEnv } from "@modelvisio/ai/providers";
 import { chatWithWebResearch, freeSearchApplies, parseFreeSearchMode } from "@modelvisio/ai/search";
 import { scrapeOptionsFromEnv, scrapeUrl } from "@modelvisio/ai/scrape";
 import { logChat, logClientEvent, type ClientEvent } from "@modelvisio/ai/log";
+import { createRateLimiter, rateLimitFromEnv, rateLimitMessage } from "@modelvisio/ai/rateLimit";
 
 /** Best-effort client IP from the platform's forwarding headers. */
 function clientIp(req: VercelRequest): string | null {
@@ -32,6 +33,7 @@ const THINKING = (process.env.MODELVISIO_THINKING || "off") === "on";
 // returns a clean error before the platform kills the function.
 const TIME_BUDGET_MS = Number(process.env.MODELVISIO_TIMEOUT_MS) || 55000;
 const SCRAPE = scrapeOptionsFromEnv(process.env);
+const limited = createRateLimiter(rateLimitFromEnv(process.env));
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") {
@@ -49,6 +51,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (body.event) {
       await logClientEvent(body.event, { ip: clientIp(req) });
       res.status(200).json({ ok: true });
+      return;
+    }
+    const wait = limited(clientIp(req));
+    if (wait != null) {
+      res.status(429).json({ error: rateLimitMessage(wait) });
       return;
     }
     const system = body.system ?? "";

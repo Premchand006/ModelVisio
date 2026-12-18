@@ -6,11 +6,12 @@ import {
 } from "@modelvisio/ai";
 import { useT } from "../theme/ThemeContext";
 import { fmt, fB } from "../utils/format";
-import { scoreAll } from "../scoring";
-import { HW } from "../data/hardware";
+import { classifyWorkload } from "../scoring";
+import { loadSavedDecision } from "../decision/saved";
+import { buildContext, groundingFor, unverifiedFigures } from "../copilot/tools";
 import { isDesktop, getAiProvider, setAiProvider, getUserApiKey, setUserApiKey, type AiProvider } from "../utils/apiKey";
 
-type UiMsg = { role: "user" | "assistant"; content: string; sources?: Source[]; unread?: ScrapeFailure[] };
+type UiMsg = { role: "user" | "assistant"; content: string; sources?: Source[]; unread?: ScrapeFailure[]; unverified?: string[] };
 
 /** Desktop key-panel copy per provider (bring-your-own-key). */
 const PROVIDERS: Record<AiProvider, { name: string; placeholder: string; keyUrl: string; keyLabel: string; free: boolean }> = {
@@ -48,7 +49,7 @@ export function Chat({ model, sel }: { model: Model | null; sel: ModelLayer | nu
   const saveKey = () => { setUserApiKey(keyInput, prov); setHasKey(!!keyInput.trim()); setShowKey(false); };
   const clearKey = () => { setUserApiKey("", prov); setHasKey(false); setKeyInput(""); };
 
-  const QP = model ? ["Explain this architecture", "TensorRT conversion + reference docs", "Deploy on Jetson Orin", "Quantization plan", "INT8 vs FP16 tradeoffs", "Best runtime for Hailo-8"] : [];
+  const QP = model ? ["Explain this architecture", "TensorRT conversion + reference docs", "Which setup should I buy, and why?", "Compare Orin Nano and Hailo-8L", "Quantization plan", "INT8 vs FP16 tradeoffs"] : [];
 
   const send = async (text: string) => {
     if (!text.trim() || ld || !model) return;
@@ -69,26 +70,19 @@ export function Chat({ model, sel }: { model: Model | null; sel: ModelLayer | nu
     const totalP = model.layers.reduce((s, l) => s + l.params, 0);
     const totalF = model.layers.reduce((s, l) => s + l.flops, 0);
 
-    // Computed roofline/hardware analysis for THIS model, so the copilot can give
-    // dedicated, to-the-point optimization + hardware answers grounded in numbers.
-    const ranked = scoreAll(model, HW);
-    const topHw = ranked.slice(0, 6).map((r) =>
-      `  ${r.device.n}: ${r.overall}/100 · ~${Math.round(r.fps)} FPS · ${r.fpsPerW.toFixed(1)} FPS/W · ${r.roofline.bound}-bound`
-      + `${r.memory.hardFail ? " · WON'T FIT" : ""}${r.opSupport.compileFail ? " · WON'T COMPILE" : r.opSupport.conversionNeeded ? " · needs conversion" : ""}`,
-    ).join("\n");
-    const wontFit = ranked.filter((r) => r.memory.hardFail).map((r) => r.device.n);
+    // Engine results for THIS model and the requirement saved on the Decide
+    // screen, so the copilot and Decide can never disagree.
+    const facts = groundingFor(buildContext(model, loadSavedDecision(), new Date().toISOString().slice(0, 10)), text);
     const qSensitive = model.layers.filter((l) => l.qSens > 0.1).sort((a, b) => b.qSens - a.qSens)
       .slice(0, 8).map((l) => `${l.name} (${(l.qSens * 100).toFixed(0)}%)`);
     const opIssues = model.layers.flatMap((l) => l.compIssues.map((c) => `${l.name} [${c.target}/${c.severity}]: ${c.msg}`)).slice(0, 10);
-    const wl = ranked[0]?.roofline.workload;
 
     const modelSummary = [
       `Model: ${model.name} | ${model.format} | ${model.framework} | opset ${model.opset}`,
       `Size: ${fB(model.sizeBytes)} | Input: ${model.inputShape.join("×")} | Params: ${fmt(totalP)} | FLOPs: ${fmt(totalF)}`,
-      wl ? `Workload class: ${wl} | deployment precision assumed: ${ranked[0]?.precision?.toUpperCase()}` : "",
+      `Workload class: ${classifyWorkload(model)}`,
       `Layers (${model.layers.length}): ${model.layers.map((l) => l.op).join(", ")}`,
-      `Hardware fit by roofline scoring, best first (score · est. FPS · efficiency · bottleneck regime):\n${topHw}`,
-      wontFit.length ? `Exceeds device memory (cannot deploy without shrinking): ${wontFit.join(", ")}` : "",
+      facts,
       qSensitive.length ? `Most quantization-sensitive layers (INT8 accuracy risk): ${qSensitive.join(", ")}` : "",
       opIssues.length ? `Compiler / op-support issues:\n  ${opIssues.join("\n  ")}` : "",
       sel ? `Currently selected layer: ${sel.name} (${sel.type}), shape ${sel.shape}, ${fmt(sel.params)} params, qSens ${(sel.qSens * 100).toFixed(0)}%` : "",
@@ -118,7 +112,9 @@ export function Chat({ model, sel }: { model: Model | null; sel: ModelLayer | nu
       const seen = new Set<string>();
       const allSources = [...turnPages.map((p) => ({ title: p.title || p.finalUrl, url: p.finalUrl })), ...sources]
         .filter((s) => !seen.has(s.url) && !!seen.add(s.url));
-      setMsgs((p) => [...p, { role: "assistant", content: reply, sources: allSources, unread: failures }]);
+      // Figures the copilot was not given. A web-searched reply may take them from its cited sources.
+      const unverified = unverifiedFigures(reply, [modelSummary, grounding, ...wire.filter((m) => m.role === "user").map((m) => m.content)].join("\n"));
+      setMsgs((p) => [...p, { role: "assistant", content: reply, sources: allSources, unread: failures, unverified }]);
     } catch (e) {
       setMsgs((p) => [...p, { role: "assistant", content: e instanceof Error ? e.message : "Connection error. Is the /api/chat proxy running?" }]);
     }
@@ -146,11 +142,15 @@ export function Chat({ model, sel }: { model: Model | null; sel: ModelLayer | nu
     </div>}
     <div style={{ flex: 1, overflow: "auto", padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
       {msgs.length === 0 && <div style={{ color: t.t3, fontSize: 10, padding: 10, textAlign: "center" }}>{desktop && !hasKey ? `Add your ${P.name} API key (key icon, top-right) to start chatting.` : model ? "Ask about architectures, formats, layers, hardware, quantization or deployment. Ask for reference links and it will search and cite them, or paste a URL (spec sheet, op-support page, GitHub issue) and it will read it." : "Load a model."}</div>}
+      {msgs.length === 0 && model && <div style={{ color: t.t2, fontSize: 12, lineHeight: 1.5, padding: "0 10px", textAlign: "center" }}>Answers use your Decide results. Sending a question shares it, a summary of the model (layer names and ops), and your requirement and costs with the AI provider. The model file is not sent.</div>}
       {msgs.map((m, i) => <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "90%", display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={{ padding: "6px 10px", borderRadius: m.role === "user" ? "10px 10px 3px 10px" : "10px 10px 10px 3px", background: m.role === "user" ? t.acc : t.bg1, border: m.role === "user" ? "none" : `1px solid ${t.bdr}`, fontSize: 11, color: m.role === "user" ? "#fff" : t.t0, lineHeight: 1.5, whiteSpace: "pre-wrap", fontFamily: m.role === "assistant" ? "'JetBrains Mono',monospace" : "inherit" }}>{m.content}</div>
         {m.sources && m.sources.length > 0 && <div style={{ padding: "5px 8px", borderRadius: 6, background: t.acc + "0E", border: `1px solid ${t.acc}33` }}>
           <div style={{ fontSize: 8, fontWeight: 700, color: t.acc, textTransform: "uppercase", letterSpacing: 1, marginBottom: 3 }}>Sources</div>
           {m.sources.map((s, j) => <a key={j} href={s.url} target="_blank" rel="noreferrer noopener" style={{ display: "block", fontSize: 10, color: t.acc, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: 1 }}>{j + 1}. {s.title}</a>)}
+        </div>}
+        {m.unverified && m.unverified.length > 0 && <div role="note" style={{ padding: "6px 8px", borderRadius: 6, background: t.wrn + "12", border: `1px solid ${t.wrn}44`, fontSize: 12, lineHeight: 1.45, color: t.t1 }}>
+          <b style={{ color: t.wrn }}>Check these figures:</b> {m.unverified.join(", ")}. They did not come from ModelVisio's results{m.sources?.length ? "; see the sources above" : ""}.
         </div>}
         {m.unread && m.unread.length > 0 && <div style={{ padding: "4px 8px", borderRadius: 6, background: t.wrn + "12", border: `1px solid ${t.wrn}44`, fontSize: 9, color: t.t2 }}>
           {m.unread.map((f, j) => <div key={j} title={f.error} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><span style={{ color: t.wrn, fontWeight: 700 }}>Couldn't read</span> {f.url}: {f.error}</div>)}

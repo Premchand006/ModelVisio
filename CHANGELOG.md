@@ -50,6 +50,14 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   reports in money what a model change does ("cost per stream rises from $1.71 to $7.27; Orin Nano
   Super now needs 8 units") and can fail the build over a limit. The GitHub Action gains
   `requirement`, `max-cost-per-stream` and `max-cost-increase` inputs.
+- **Grounded copilot.** The copilot now answers hardware questions from the Decide screen's results
+  for your own requirement ("why does Orin Nano fail?" gets the gate and its numbers) instead of the
+  old 0–100 scores. Figures in a reply that came from neither the app, your message nor a linked page
+  are listed under it. The hosted copilot is limited to 30 requests per 10 minutes per IP.
+- **README badge.** Each setup that passes offers a badge to commit to your repo, linked to the
+  decision report. It says "measured" only for a real measurement, otherwise "est.".
+- **How good are our estimates?** Each setup states how far our FPS estimates for that vendor were
+  from public measurements, or that there are none.
 - The app's tools are regrouped into one path: Decide, Understand, Fit & deploy, Verify, plus Labs
   for the experimental tools.
 - **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson

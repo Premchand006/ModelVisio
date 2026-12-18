@@ -4,6 +4,7 @@ import { chatProviderFromEnv } from "@modelvisio/ai/providers";
 import { chatWithWebResearch, freeSearchApplies, parseFreeSearchMode } from "@modelvisio/ai/search";
 import { scrapeOptionsFromEnv, scrapeUrl } from "@modelvisio/ai/scrape";
 import { logChat, logClientEvent, type ClientEvent } from "@modelvisio/ai/log";
+import { createRateLimiter, rateLimitFromEnv, rateLimitMessage } from "@modelvisio/ai/rateLimit";
 
 // Netlify proxy for the AI copilot. Holds the provider key (GEMINI_API_KEY, or
 // XAI_API_KEY for Grok; see packages/ai/src/providers.ts) server-side (set it
@@ -30,6 +31,7 @@ const SEARXNG_URL = process.env.MODELVISIO_SEARXNG_URL || undefined;
 const THINKING = (process.env.MODELVISIO_THINKING || "off") === "on";
 const TIME_BUDGET_MS = Number(process.env.MODELVISIO_TIMEOUT_MS) || 7000;
 const SCRAPE = scrapeOptionsFromEnv(process.env);
+const limited = createRateLimiter(rateLimitFromEnv(process.env));
 
 type NetlifyEvent = { httpMethod: string; body: string | null; headers?: Record<string, string | undefined> };
 
@@ -57,6 +59,8 @@ export const handler = async (event: NetlifyEvent) => {
       await logClientEvent(body.event, { ip: clientIp(event) });
       return json(200, { ok: true });
     }
+    const wait = limited(clientIp(event));
+    if (wait != null) return json(429, { error: rateLimitMessage(wait) });
     const system = body.system ?? "";
     const messages = body.messages ?? [];
     // Log concurrently with the model call so it adds ~no latency; never rejects.

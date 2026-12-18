@@ -166,9 +166,16 @@ The research behind the device numbers and weights is in
 The chat request is the same in every app. Only the proxy that holds the API key changes, and the
 key never reaches the browser or WebView. It lives in a serverless function (web), a Vite dev
 middleware (local development), the extension host (VS Code) or the Tauri Rust side (desktop).
-Each request includes a summary of the model's analysis: the top device scores, bottleneck and
-quantization-sensitive layers, and compiler issues. That lets the copilot answer about your model
-rather than in general terms.
+Each request includes a summary of the model (layer names and ops, quantization-sensitive layers,
+compiler issues) and the **decision engine's results** for the requirement on your Decide screen:
+every setup's verdict, the gate that decides it, units, FPS range and cost, including prices you
+entered. The model file is not sent. The copilot is told to quote hardware figures only from those
+results, pages you link or cited search results. The app then checks the reply: money, FPS, ms, W,
+TOPS and GB/s figures that appear in none of the supplied text are listed under the answer. That
+catches invented values, not a real value attached to the wrong setup.
+
+The hosted functions allow each IP 30 copilot requests per 10 minutes (`MODELVISIO_RATE_LIMIT`,
+`0` turns it off). The count is per warm function instance, so set a hard cap with your AI provider.
 
 ```mermaid
 flowchart LR

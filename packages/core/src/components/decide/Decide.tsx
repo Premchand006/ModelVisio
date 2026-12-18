@@ -17,34 +17,25 @@ import {
   type CheapestPath, type Requirement, type Trace, type UnitPerf, type Verdict,
 } from "../../decision";
 import { GATE_LABEL, GATE_STATUS_LABEL, SOURCE_LABEL, chip, fps, headline, money, num, type Tone } from "./format";
+import { SAVED_KEYS, isFx, isOverrides, isReq, readSaved } from "../../decision/saved";
+import { badgeMarkdown, badgeSvg, badgeText, honesty } from "../../report/badge";
+import { downloadFile } from "../../utils/download";
 import { REPORT_HASH, buildReport, encodeReport } from "../../report/share";
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 /** State remembered in this browser only; falls back silently when storage is unavailable. */
 function usePersisted<T>(key: string, initial: T, valid: (x: unknown) => x is T): [T, (v: T) => void] {
-  const [v, setV] = useState<T>(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) { const parsed: unknown = JSON.parse(raw); if (valid(parsed)) return parsed; }
-    } catch { /* private mode, blocked storage, bad JSON */ }
-    return initial;
-  });
+  const [v, setV] = useState<T>(() => readSaved(key, initial, valid));
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* ignore */ } }, [key, v]);
   return [v, setV];
 }
 
-const isReq = (x: unknown): x is Requirement =>
-  !!x && typeof x === "object" && Object.keys(DEFAULT_REQUIREMENT).every((k) => k in (x as object));
-const isOverrides = (x: unknown): x is PriceOverride[] =>
-  Array.isArray(x) && x.every((o) => o && typeof o.unitId === "string" && typeof o.part === "string" && typeof o.amount === "number");
-const isFx = (x: unknown): x is FxRates => !!x && typeof (x as FxRates).INRperUSD === "number";
-
 export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: { model: Model; units?: DeployUnit[]; today?: string }) {
   const t = useT();
-  const [req, setReq] = usePersisted("mv.decide.req", DEFAULT_REQUIREMENT, isReq);
-  const [overrides, setOverrides] = usePersisted<PriceOverride[]>("mv.decide.prices", [], isOverrides);
-  const [fx, setFx] = usePersisted<FxRates>("mv.decide.fx", DEFAULT_FX, isFx);
+  const [req, setReq] = usePersisted(SAVED_KEYS.req, DEFAULT_REQUIREMENT, isReq);
+  const [overrides, setOverrides] = usePersisted<PriceOverride[]>(SAVED_KEYS.prices, [], isOverrides);
+  const [fx, setFx] = usePersisted<FxRates>(SAVED_KEYS.fx, DEFAULT_FX, isFx);
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -69,10 +60,12 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
     [d.noEstimate.length, "need a measurement"], [failing.length, "fail"],
   ].filter(([n]) => (n as number) > 0).map(([n, l]) => `${n} ${l}`).join(" · ");
 
+  const reportUrl = async () => `${location.origin}${location.pathname}${REPORT_HASH}${await encodeReport(buildReport(model, d, units, perfs, req, opts, flips, (v) => headline(v, req.currency)))}`;
+
   const card = (v: Verdict) => (
     <VerdictCard key={v.unitId} v={v} unit={byId.get(v.unitId)!} perf={perfById.get(v.unitId)!} req={req} opts={opts}
       pareto={d.pareto.includes(v.unitId) && v.unitId !== d.cheapest} open={open === v.unitId} onToggle={() => setOpen(open === v.unitId ? null : v.unitId)}
-      onPrice={setPrice} overrides={overrides} />
+      onPrice={setPrice} overrides={overrides} reportUrl={reportUrl} />
   );
 
   return (
@@ -98,7 +91,7 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
       <Group title="Measure first" hint="Our estimates for these devices were too far off in the back-test to show." t={t}>{d.noEstimate.map(card)}</Group>
       <Group title="Ruled out" hint="Grouped by the first gate they fail." t={t}>{failing.map(card)}</Group>
 
-      <ReportActions make={async () => REPORT_HASH + await encodeReport(buildReport(model, d, units, perfs, req, opts, flips, (v) => headline(v, req.currency)))} />
+      <ReportActions url={reportUrl} />
 
       <footer style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.5, borderTop: `1px solid ${t.bdr}`, paddingTop: SP[2] }}>
         Data version {DATA_VERSION}. Prices carry their source and the date they were checked; prices you enter stay in this browser.
@@ -281,9 +274,9 @@ function SourceBadge({ source }: { source: Verdict["fps"]["source"] }) {
   );
 }
 
-function VerdictCard({ v, unit, perf, req, opts, pareto, open, onToggle, onPrice, overrides }: {
+function VerdictCard({ v, unit, perf, req, opts, pareto, open, onToggle, onPrice, overrides, reportUrl }: {
   v: Verdict; unit: DeployUnit; perf: UnitPerf; req: Requirement; opts: EngineOptions; pareto: boolean;
-  open: boolean; onToggle: () => void; onPrice: (unitId: string, part: string, amount: number | null) => void; overrides: PriceOverride[];
+  open: boolean; onToggle: () => void; onPrice: (unitId: string, part: string, amount: number | null) => void; overrides: PriceOverride[]; reportUrl: () => Promise<string>;
 }) {
   const t = useT();
   const c = chip(v);
@@ -315,14 +308,14 @@ function VerdictCard({ v, unit, perf, req, opts, pareto, open, onToggle, onPrice
         </span>
         <span style={{ fontSize: FS.label, color: v.status === "fail" ? t.err : t.t2, lineHeight: 1.45 }}>{headline(v, req.currency)}</span>
       </button>
-      {open && <div id={detailId}><UnitDetail v={v} unit={unit} perf={perf} req={req} opts={opts} onPrice={onPrice} overrides={overrides} /></div>}
+      {open && <div id={detailId}><UnitDetail v={v} unit={unit} perf={perf} req={req} opts={opts} onPrice={onPrice} overrides={overrides} reportUrl={reportUrl} /></div>}
     </article>
   );
 }
 
-function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides }: {
+function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides, reportUrl }: {
   v: Verdict; unit: DeployUnit; perf: UnitPerf; req: Requirement; opts: EngineOptions;
-  onPrice: (unitId: string, part: string, amount: number | null) => void; overrides: PriceOverride[];
+  onPrice: (unitId: string, part: string, amount: number | null) => void; overrides: PriceOverride[]; reportUrl: () => Promise<string>;
 }) {
   const t = useT();
   const traces = explainVerdict(v, unit, perf, req, opts);
@@ -331,6 +324,7 @@ function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides }: {
   return (
     <div style={{ padding: `0 ${SP[3]}px ${SP[3]}px`, fontSize: FS.label, color: t.t1, lineHeight: 1.5, borderTop: `1px solid ${t.bdr}` }}>
       {perf.fpsNote && <p style={{ margin: `${SP[2]}px 0 0` }}>{perf.fpsNote}{perf.fpsSourceUrl && <> <a href={perf.fpsSourceUrl} target="_blank" rel="noreferrer noopener" style={{ color: t.acc }}>Source</a></>}</p>}
+      {honesty(unit.deviceIds) && <p style={{ margin: `${SP[1]}px 0 0`, color: t.t2 }}>{honesty(unit.deviceIds)}</p>}
 
       <h4 style={subhead}>Gates</h4>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -403,6 +397,7 @@ function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides }: {
       {unit.powerSource?.note && <p style={{ margin: `${SP[1]}px 0 0`, color: t.t2 }}>{unit.powerSource.note}</p>}
       {unit.notes?.map((n) => <p key={n} style={{ margin: `${SP[1]}px 0 0`, color: t.t2 }}>{n}</p>)}
       <p style={{ margin: `${SP[1]}px 0 0`, color: t.t2 }}>Integration: {unit.integrationDays} engineering day{unit.integrationDays === 1 ? "" : "s"} (default), shared across all sites.</p>
+      <BadgeAction v={v} unit={unit} perf={perf} reportUrl={reportUrl} />
     </div>
   );
 }
@@ -451,11 +446,10 @@ function Explain({ trace, cur }: { trace: Trace; cur: string }) {
 }
 
 /** "Decision report": open the printable page or copy a link that carries results only. */
-function ReportActions({ make }: { make: () => Promise<string> }) {
+function ReportActions({ url }: { url: () => Promise<string> }) {
   const t = useT();
   const [msg, setMsg] = useState<string | null>(null);
   const btn: CSSProperties = { minHeight: MIN_TARGET, padding: `0 ${SP[3]}px`, fontSize: FS.label, border: `1px solid ${t.bdr2}`, borderRadius: 6, background: "transparent", color: t.t1, cursor: "pointer" };
-  const url = async () => `${location.origin}${location.pathname}${await make()}`;
   return (
     <section aria-label="Decision report" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP[2] }}>
       <button type="button" style={btn} onClick={async () => { window.open(await url(), "_blank", "noopener"); }}>Open decision report</button>
@@ -490,5 +484,26 @@ function MakeItFit({ paths, nothingPasses, currency }: { paths: CheapestPath[]; 
         </div>
       ))}
     </section>
+  );
+}
+
+/** README badge (C9): saves the SVG to commit and copies the Markdown that links it to the report. */
+function BadgeAction({ v, unit, perf, reportUrl }: { v: Verdict; unit: DeployUnit; perf: UnitPerf; reportUrl: () => Promise<string> }) {
+  const t = useT();
+  const [msg, setMsg] = useState<string | null>(null);
+  const text = badgeText(v, perf, unit.name);
+  if (!text) return null;
+  const file = `modelvisio-${unit.id}.svg`;
+  const save = async () => {
+    downloadFile(badgeSvg(text), file, "image/svg+xml");
+    try { await navigator.clipboard.writeText(badgeMarkdown(text, file, await reportUrl())); setMsg(`Saved ${file} and copied the Markdown. Put both in your repo.`); }
+    catch { setMsg(`Saved ${file}, but the Markdown could not be copied.`); }
+  };
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: SP[2], marginTop: SP[3] }}>
+      <button type="button" onClick={() => void save()} title={`${text.left}: ${text.right}`}
+        style={{ minHeight: MIN_TARGET, padding: `0 ${SP[3]}px`, fontSize: FS.label, border: `1px solid ${t.bdr2}`, borderRadius: 6, background: "transparent", color: t.t1, cursor: "pointer" }}>Get README badge</button>
+      <span role="status" style={{ color: t.t2 }}>{msg ?? `${text.left}: ${text.right}`}</span>
+    </div>
   );
 }
