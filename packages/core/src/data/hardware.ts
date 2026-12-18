@@ -101,7 +101,7 @@ export const HW: DeviceSpec[] = [
   // ── NVIDIA Jetson (TensorRT/cuDNN/CUDA; INT8/FP16/FP32; 2:4 sparsity on Orin;
   //    unified CPU/GPU memory; graceful op fallback). ─────────────────────────
   {
-    id: "agx_orin", n: "NVIDIA Jetson AGX Orin", v: "NVIDIA",
+    id: "agx_orin", n: "NVIDIA Jetson AGX Orin", v: "NVIDIA", compatId: "tensorrt",
     peak: { int8: 137, sparseInt8: 275, fp16: 5.3 },
     ramGB: 64, memType: "LPDDR5", bandwidthGBs: 204.8, bwConf: "V",
     power: { typ: 40, max: 60 }, priceUSD: 1999,
@@ -113,7 +113,7 @@ export const HW: DeviceSpec[] = [
     src: ["MLPerf Inference v3.1 closed-edge ResNet-50 ~6,424 fps → ~51 achieved INT8 TOPS (~37% of 137 dense)", "developer.nvidia.com/embedded/jetson-benchmarks"],
   },
   {
-    id: "orin_nx", n: "NVIDIA Jetson Orin NX 16GB", v: "NVIDIA",
+    id: "orin_nx", n: "NVIDIA Jetson Orin NX 16GB", v: "NVIDIA", compatId: "tensorrt",
     peak: { int8: 50, sparseInt8: 100, fp16: 3.7 },
     ramGB: 16, memType: "LPDDR5", bandwidthGBs: 102, bwConf: "V",
     power: { typ: 20, max: 25 }, priceUSD: 699,
@@ -125,7 +125,7 @@ export const HW: DeviceSpec[] = [
     src: ["NVIDIA Jetson Orin datasheet: 100 sparse INT8 TOPS, 102 GB/s", "MLPerf Inference v3.1 Offline ResNet-50 2,640.51 samples/s (developer.nvidia.com/embedded/jetson-benchmarks)"],
   },
   {
-    id: "orin_nano", n: "NVIDIA Jetson Orin Nano 8GB", v: "NVIDIA",
+    id: "orin_nano", n: "NVIDIA Jetson Orin Nano 8GB", v: "NVIDIA", compatId: "tensorrt",
     peak: { int8: 20, sparseInt8: 40, fp16: 1.3 },
     ramGB: 8, memType: "LPDDR5", bandwidthGBs: 68, bwConf: "V",
     power: { typ: 12, max: 15 }, priceUSD: 249,
@@ -137,7 +137,7 @@ export const HW: DeviceSpec[] = [
     src: ["NVIDIA Jetson Orin Nano datasheet: 40 sparse INT8 TOPS / 68 GB/s"],
   },
   {
-    id: "orin_nano_super", n: "NVIDIA Jetson Orin Nano Super (8GB, MAXN SUPER)", v: "NVIDIA",
+    id: "orin_nano_super", n: "NVIDIA Jetson Orin Nano Super (8GB, MAXN SUPER)", v: "NVIDIA", compatId: "tensorrt",
     peak: { int8: 33.5, sparseInt8: 67, fp16: 2.1 },
     ramGB: 8, memType: "LPDDR5", bandwidthGBs: 102, bwConf: "V",
     power: { typ: 15, max: 25 }, priceUSD: 249,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { annotateCompat, layerCompat, normOp, parseOnnx, type ModelLayer } from "../src/index";
+import { tensorrtUnknownOps, TENSORRT_OPSET, annotateCompat, layerCompat, normOp, parseOnnx, type ModelLayer } from "../src/index";
 import { modelProtoType } from "../src/onnx/proto";
 
 const layer = (op: string, over: Partial<ModelLayer> = {}): ModelLayer => ({
@@ -15,6 +15,29 @@ describe("normOp", () => {
     expect(normOp("stablehlo.dot_general")).toBe("dotgeneral");
     expect(normOp("NonMaxSuppressionV5")).toBe("nonmaxsuppressionv5");
     expect(normOp("RealDiv")).toBe("realdiv");
+  });
+});
+
+describe("TensorRT operator table", () => {
+  const trt = (l: ModelLayer) => layerCompat(l).filter((c) => c.target === "tensorrt");
+  it("flags ops NVIDIA lists as unsupported, and not the ones it lists as supported", () => {
+    for (const op of ["QLinearConv", "ConvInteger", "Unique", "MaxRoiPool"]) expect(trt(layer(op))[0]?.severity, op).toBe("error");
+    expect(trt(layer("BitShift", { dt: "int64" }))).toHaveLength(1); // integer ops count too
+    for (const op of ["Conv", "Concat", "NonMaxSuppression", "TopK", "Loop", "Softmax", "Resize"]) expect(trt(layer(op)), op).toEqual([]);
+  });
+  it("applies the restrictions readable from attributes", () => {
+    expect(trt(layer("Resize", { attr: { mode: "cubic" } }))).toHaveLength(1);
+    expect(trt(layer("Resize", { attr: { mode: "linear", antialias: 1 } }))).toHaveLength(1);
+    expect(trt(layer("Resize", { attr: { mode: "nearest" } }))).toEqual([]);
+    expect(trt(layer("ScatterND", { attr: { reduction: "add" } }))).toHaveLength(1);
+    expect(trt(layer("TopK", { attr: { sorted: 0 } }))).toHaveLength(1);
+  });
+  it("an op on neither list, or from a custom domain, is unknown rather than supported", () => {
+    const ms = layer("Attention", { domain: "com.microsoft" });
+    expect(tensorrtUnknownOps([layer("Conv"), layer("Attention"), layer("Silu"), layer("Input", { group: "input" })])).toEqual([]);
+    expect(tensorrtUnknownOps([layer("C2f_Block"), ms, layer("Odd", { constFolded: true })])).toEqual(["C2f_Block", "com.microsoft.Attention"]);
+    expect(trt(ms)).toEqual([]);
+    expect(TENSORRT_OPSET).toEqual({ min: 9, max: 25 });
   });
 });
 

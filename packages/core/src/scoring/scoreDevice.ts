@@ -11,7 +11,7 @@
 //
 // Pure module, no React.
 
-import type { Model } from "@modelvisio/parsers";
+import { tensorrtUnknownOps, type Model } from "@modelvisio/parsers";
 import { BYTES, type DeviceSpec } from "../data/hardware";
 import { estimateRoofline, modelCompute, peakActivationBytes, pickPrecision, type Roofline } from "./roofline";
 
@@ -34,7 +34,7 @@ export type ScoreResult = {
   memory: { footprintBytes: number; budgetBytes: number; fits: boolean; headroom: number; hardFail: boolean };
   /** checked = false when we have no op rules for this device: coverage 1 then
    *  means "not checked", never "fully supported". */
-  opSupport: { coverage: number; fallbackOps: number; conversionNeeded: boolean; compileFail: boolean; quantRisk: number; checked: boolean };
+  opSupport: { coverage: number; fallbackOps: number; conversionNeeded: boolean; compileFail: boolean; quantRisk: number; checked: boolean; unknownOps: string[] };
   banners: Banner[];
   confidence: "high" | "medium" | "low";
   precision: string;
@@ -118,8 +118,12 @@ export function scoreDevice(model: Model, dev: DeviceSpec, profile: Profile = "t
   let coverage = 1;
   let fallbackOps = 0;
   let compileFail = false;
-  const checked = !!dev.compatId;
-  if (!checked) {
+  // TensorRT has a full op table, so ops on neither list block a "checked" result.
+  const unknownOps = dev.compatId === "tensorrt" ? tensorrtUnknownOps(model.layers) : [];
+  const checked = !!dev.compatId && unknownOps.length === 0;
+  if (unknownOps.length) {
+    banners.push({ level: "info", msg: `Op support not confirmed: ${unknownOps.slice(0, 4).join(", ")}${unknownOps.length > 4 ? ", …" : ""} not in NVIDIA's TensorRT operator table.` });
+  } else if (!checked) {
     banners.push({ level: "info", msg: `No operator rules for ${dev.toolchain[0]} yet: op support not checked. Run the vendor compiler to confirm.` });
   }
 
@@ -195,7 +199,7 @@ export function scoreDevice(model: Model, dev: DeviceSpec, profile: Profile = "t
     fps: effFps, latencyMs: effFps > 0 ? 1000 / effFps : Infinity,
     fpsPerW, fpsPerDollar,
     memory: { footprintBytes, budgetBytes, fits: !hardFail, headroom, hardFail },
-    opSupport: { coverage, fallbackOps, conversionNeeded, compileFail, quantRisk, checked },
+    opSupport: { coverage, fallbackOps, conversionNeeded, compileFail, quantRisk, checked, unknownOps },
     banners, confidence, precision: prec,
   };
 }

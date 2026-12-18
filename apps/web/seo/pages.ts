@@ -261,6 +261,11 @@ ${matrix.map((r) => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td><t
 <p>These ops decide their output size or control flow from the input values, so no static NPU schedule exists for them. Cut the graph before them and do the step in post-processing on the host. Hailo handles NMS in its own post-process.</p>
 ${code(COMPAT_RULE_OPS.dataDependent)}
 
+<h2>NVIDIA TensorRT (Jetson)</h2>
+<p>TensorRT runs NMS, NonZero, TopK and loops on the GPU, so most exported detectors build as they are. NVIDIA's <a href="https://github.com/onnx/onnx-tensorrt/blob/main/docs/operators.md">operator table</a> for TensorRT 11.5 (opset 9 to 25) lists these ONNX ops as not supported. JetPack may ship an older TensorRT.</p>
+${code(COMPAT_RULE_OPS.tensorrtUnsupported)}
+<p>Resize supports only nearest and linear modes without antialiasing, ScatterND only without a reduction, and TopK only with sorted output.</p>
+
 <h2>Coral Edge TPU</h2>
 <p>The Edge TPU compiler maps the graph only up to the first unsupported op. Everything after it runs on the CPU, even ops the TPU supports, so one early unsupported op can cost most of the speed-up. After ONNX or Keras is lowered to TFLite, these ops become DIV, POW, EXP, LOG, SQRT, GATHER, CAST and similar ops outside the supported list:</p>
 ${code(COMPAT_RULE_OPS.coralUnsupported)}

@@ -3,6 +3,7 @@ import type { Model, ModelLayer } from "@modelvisio/parsers";
 import { demoModel } from "../../src/demo/demoModel";
 import { decide, perfForUnit, perfsForUnits, type DeployUnit } from "../../src/decision";
 import { scoreDevice } from "../../src/scoring/scoreDevice";
+import { ZOO } from "../../src/truth/zoo";
 import { HW } from "../../src/data/hardware";
 import { AGX_ORIN, CASE_A, OPTS, ORIN_NANO_SUPER, PI_HAT, UNITS } from "./fixtures";
 
@@ -46,6 +47,14 @@ describe("perfForUnit: model + unit → engine input", () => {
     expect(p.compile.status).toBe("unchecked");
     expect(p.compile.note).toMatch(/TensorRT/);
     expect(scoreDevice(demoModel, HW.find((d) => d.id === "orin_nano")!).opSupport.checked).toBe(false);
+  });
+
+  it("TensorRT passes compile only when every op is in NVIDIA's table", () => {
+    const ok = perfForUnit(ZOO.yolov8n(), ORIN_NANO_SUPER);
+    expect(ok.compile.status).toBe("pass");
+    expect(ok.compile.note).toMatch(/JetPack may ship an older/);
+    // The demo model uses grouped blocks (C2f_Block) that are not ONNX ops.
+    expect(perfForUnit(demoModel, ORIN_NANO_SUPER).compile.note).toMatch(/C2f_Block/);
   });
 
   it("devices with rules report pass / fallback / fail from the compat findings", () => {

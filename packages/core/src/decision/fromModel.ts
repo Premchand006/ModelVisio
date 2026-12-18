@@ -10,7 +10,7 @@
 // The estimate's ±u comes from the committed back-test (data/backtest.json).
 // A vendor the back-test killed gets no estimate at all (source "none").
 
-import type { Model } from "@modelvisio/parsers";
+import { TENSORRT_VERSION, type Model } from "@modelvisio/parsers";
 import { HW, type DeviceSpec } from "../data/hardware";
 import { scoreDevice } from "../scoring/scoreDevice";
 import backtest from "../data/backtest.json";
@@ -111,10 +111,16 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
   const compile: UnitPerf["compile"] = op.compileFail
     ? { status: "fail", note: errorBanner?.msg ?? "Unsupported ops with no CPU fallback" }
     : !op.checked
-      ? { status: "unchecked", note: `No operator rules for ${dev.toolchain[0]} yet; run the vendor compiler to confirm` }
+      ? { status: "unchecked", note: op.unknownOps.length
+        ? `Not in NVIDIA's TensorRT operator table: ${op.unknownOps.slice(0, 4).join(", ")}${op.unknownOps.length > 4 ? ", …" : ""}. Export to standard ONNX ops, or build the engine to confirm`
+        : `No operator rules for ${dev.toolchain[0]} yet; run the vendor compiler to confirm` }
       : op.fallbackOps > 0
-        ? { status: "pass", note: `${op.fallbackOps} op(s) fall back to the host CPU (${Math.round(op.coverage * 100)}% of compute on the accelerator)` }
-        : { status: "pass", note: "No unsupported ops found by the rules for this target" };
+        ? { status: "pass", note: dev.compatId === "tensorrt"
+          ? `${op.fallbackOps} op(s) are not supported by TensorRT itself: needs ONNX Runtime's TensorRT provider to run them outside the engine`
+          : `${op.fallbackOps} op(s) fall back to the host CPU (${Math.round(op.coverage * 100)}% of compute on the accelerator)` }
+        : { status: "pass", note: dev.compatId === "tensorrt"
+          ? `Every op is in NVIDIA's operator table for TensorRT ${TENSORRT_VERSION}; JetPack may ship an older version`
+          : "No unsupported ops found by the rules for this target" };
 
   // Host pipeline: end-to-end FPS = min(accelerator, host); decode caps streams.
   const hostProfile = hostById(unit.hostId);

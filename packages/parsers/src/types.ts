@@ -33,6 +33,8 @@ export type ModelLayer = {
   // Concat building a Reshape target). Converters fold these away for a
   // static input, so they never run on the target device.
   constFolded?: boolean;
+  /** ONNX operator domain when it is not the standard one (e.g. "com.microsoft"). */
+  domain?: string;
 };
 
 export type Model = {
