@@ -13,6 +13,7 @@ import { CliError, bytesStr, escapeMd, human, loadModel } from "./load";
 import { inspectMarkdown, inspectText, summarize } from "./inspect";
 import { checkJunit, checkMarkdown, checkModel, checkReport, checkText, type FailOn } from "./check";
 import { diffMarkdown, diffText } from "./diffReport";
+import { costMarkdown, costResult, costText, evaluateCost, loadCostSpec, type CostGate, type CostResult } from "./cost";
 
 export const VERSION = "0.1.0";
 
@@ -25,6 +26,10 @@ Usage:
   modelvisio check <file...> [--target <id>[,<id>...]] [--device <id>]
                    [--max-latency-ms N] [--max-size-mb N] [--fail-on warn|error]
                    [--format text|json|markdown|junit] [--output <file>] [--summary <file>]
+                   [--requirement req.json [--max-cost-per-stream N]]
+  modelvisio cost <file> --requirement req.json [--baseline <old-file>]
+                  [--max-cost-per-stream N] [--max-cost-increase PCT]
+                  [--format text|json|markdown] [--output <file>] [--summary <file>]
   modelvisio diff <old> <new> [--fail-on-regression] [--latency-tolerance PCT]
                   [--size-tolerance PCT] [--target <ids>] [--format text|json|markdown]
                   [--old-name LABEL] [--new-name LABEL]
@@ -39,6 +44,10 @@ Targets: ${COMPAT_TARGETS.map((t) => t.id).join(", ")}, or any device id (\`mode
 --output writes the report to a file instead of stdout; --summary also appends
 the markdown report to a file (e.g. "$GITHUB_STEP_SUMMARY").
 --registry defaults to ./modelvisio-registry.json.
+--requirement is a JSON file of streams, fpsPerStream, latencyP95Ms, sites,
+years, currency, … (any omitted field takes the app's default), plus optional
+"prices": [{"unitId","part","amount","currency"}] and "units": ["id", ...].
+The cost check fails when no priced setup meets it, or a cost limit is exceeded.
 
 Exit codes: 0 ok, 1 check failed / regression found, 2 usage or input error.
 `;
@@ -112,9 +121,12 @@ function cmdCheck(args: string[], io: Io): number {
     "max-latency-ms": { type: "string" },
     "max-size-mb": { type: "string" },
     "fail-on": { type: "string" },
+    requirement: { type: "string" },
+    "max-cost-per-stream": { type: "string" },
   });
   if (values.help) { io.stdout(HELP); return 0; }
   if (!positionals.length) throw new CliError("check: missing <file>");
+  if (values["max-cost-per-stream"] != null && !values.requirement) throw new CliError("--max-cost-per-stream needs --requirement");
   const fmt = pickFormat(values.format, values.json, ["text", "json", "markdown", "junit"]);
   const failOn = (values["fail-on"] ?? "error") as FailOn;
   if (failOn !== "error" && failOn !== "warn") throw new CliError("--fail-on must be warn or error");
@@ -127,13 +139,54 @@ function cmdCheck(args: string[], io: Io): number {
     maxSizeMb: num(values["max-size-mb"], "--max-size-mb"),
     failOn,
   };
-  const report = checkReport(positionals.map((f) => checkModel(loadModel(f, io.cwd), opts)), failOn);
-  const text = fmt === "json" ? JSON.stringify(report, null, 2) + "\n"
-    : fmt === "markdown" ? checkMarkdown(report)
+  const loaded = positionals.map((f) => loadModel(f, io.cwd));
+  const report = checkReport(loaded.map((m) => checkModel(m, opts)), failOn);
+  let costs: CostResult[] = [];
+  if (values.requirement) {
+    const spec = loadCostSpec(String(values.requirement), io.cwd, today(io));
+    const gate: CostGate = { maxCostPerStream: num(values["max-cost-per-stream"], "--max-cost-per-stream") };
+    costs = loaded.map((m) => costResult(m.fileName, evaluateCost(m.model, spec), spec, gate));
+  }
+  const passed = report.passed && costs.every((c) => c.passed);
+  const md = () => checkMarkdown(report) + (costs.length ? "\n" + costMarkdown(costs) : "");
+  const text = fmt === "json" ? JSON.stringify(costs.length ? { ...report, passed, costs } : report, null, 2) + "\n"
+    : fmt === "markdown" ? md()
     : fmt === "junit" ? checkJunit(report)
-    : checkText(report);
-  emit(io, text, values.output, { file: values.summary, markdown: () => checkMarkdown(report) });
-  return report.passed ? 0 : 1;
+    : checkText(report) + costs.map(costText).join("");
+  emit(io, text, values.output, { file: values.summary, markdown: md });
+  return passed ? 0 : 1;
+}
+
+/** Today's date (ISO), reproducible under SOURCE_DATE_EPOCH. */
+function today(io: Io): string {
+  const epoch = io.env?.SOURCE_DATE_EPOCH;
+  return (epoch && /^\d+$/.test(epoch) ? new Date(Number(epoch) * 1000) : new Date()).toISOString().slice(0, 10);
+}
+
+function cmdCost(args: string[], io: Io): number {
+  const { values, positionals } = parse(args, {
+    requirement: { type: "string", short: "r" },
+    baseline: { type: "string", short: "b" },
+    "max-cost-per-stream": { type: "string" },
+    "max-cost-increase": { type: "string" },
+  });
+  if (values.help) { io.stdout(HELP); return 0; }
+  if (positionals.length !== 1) throw new CliError("cost: expected exactly one <file>");
+  if (!values.requirement) throw new CliError("cost: --requirement <req.json> is required");
+  if (values["max-cost-increase"] != null && !values.baseline) throw new CliError("--max-cost-increase needs --baseline");
+  const fmt = pickFormat(values.format, values.json, ["text", "json", "markdown"]);
+  const spec = loadCostSpec(String(values.requirement), io.cwd, today(io));
+  const gate: CostGate = {
+    maxCostPerStream: num(values["max-cost-per-stream"], "--max-cost-per-stream"),
+    maxIncreasePct: num(values["max-cost-increase"], "--max-cost-increase"),
+  };
+  const cur = loadModel(positionals[0], io.cwd);
+  const base = values.baseline ? loadModel(String(values.baseline), io.cwd) : undefined;
+  const r = costResult(cur.fileName, evaluateCost(cur.model, spec), spec, gate,
+    base ? { file: base.fileName, rows: evaluateCost(base.model, spec) } : undefined);
+  const text = fmt === "json" ? JSON.stringify(r, null, 2) + "\n" : fmt === "markdown" ? costMarkdown([r]) : costText(r);
+  emit(io, text, values.output, { file: values.summary, markdown: () => costMarkdown([r]) });
+  return r.passed ? 0 : 1;
 }
 
 async function cmdDiff(args: string[], io: Io): Promise<number> {
@@ -271,6 +324,7 @@ export async function run(argv: string[], io: Io): Promise<number> {
     switch (cmd) {
       case "inspect": return cmdInspect(rest, io);
       case "check": return cmdCheck(rest, io);
+      case "cost": return cmdCost(rest, io);
       case "diff": return await cmdDiff(rest, io);
       case "registry": return await cmdRegistry(rest, io);
       case "targets": return cmdTargets(io);

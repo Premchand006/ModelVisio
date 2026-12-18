@@ -45,3 +45,4 @@ describe("Decide formatting", () => {
     expect(money(Number.NaN, "USD")).toBe("–");
   });
 });
+

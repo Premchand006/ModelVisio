@@ -5,7 +5,9 @@
 #   1. runs the compiler-compat pre-flight for the listed targets,
 #   2. enforces size and latency budgets,
 #   3. diffs each model against the PR's base branch and fails on regressions,
-#   4. writes everything to the job summary and a JUnit report.
+#   4. (optional) checks what the model costs to deploy per stream, and fails
+#      when a change makes it much more expensive,
+#   5. writes everything to the job summary and a JUnit report.
 name: Model check
 
 on:
@@ -46,6 +48,9 @@ jobs:
           baseline-ref: ${{ github.event.pull_request.base.sha || 'HEAD~1' }}
           fail-on-regression: "true"
           latency-tolerance: "10"
+          # Optional cost check: see docs/ci/README.md for the requirement file.
+          # requirement: models/requirement.json
+          # max-cost-increase: "10"
           junit-path: reports/modelvisio.xml
 
       # Optional: show the JUnit report as a check run.
