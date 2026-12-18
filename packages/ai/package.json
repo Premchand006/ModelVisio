@@ -13,6 +13,7 @@
     "./providers": "./src/providers.ts",
     "./search": "./src/search.ts",
     "./log": "./src/log.ts",
+    "./rateLimit": "./src/rateLimit.ts",
     "./scrape": "./src/scrape.ts"
   },
   "scripts": {
