@@ -58,6 +58,10 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   decision report. It says "measured" only for a real measurement, otherwise "est.".
 - **How good are our estimates?** Each setup states how far our FPS estimates for that vendor were
   from public measurements, or that there are none.
+- **TensorRT operator checks.** Jetson setups are now checked against NVIDIA's operator table
+  (TensorRT 11.5, opset 9 to 25) in Decide, the Compiler tab, Pre-flight and `modelvisio check`,
+  which includes the TensorRT target by default. An operator the table does not list keeps the
+  setup "unchecked". JetPack may ship an older TensorRT than the table describes.
 - The app's tools are regrouped into one path: Decide, Understand, Fit & deploy, Verify, plus Labs
   for the experimental tools.
 - **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson
@@ -109,6 +113,7 @@ Data version 2026-12-16. Back-test (batch-1 points; calibration anchors excluded
   reproduces that measurement exactly. RK3588 is calibrated from Rockchip's figures (error on held-out
   models fell from 59% to 8%). AGX Orin's MLPerf figure cannot be reproduced by the memory model, so
   it is no longer used, and the reference page no longer calls AGX Orin calibrated.
+- Pre-flight no longer says Intel's NPU accepts dynamic input sizes; Intel lists them as unsupported.
 - Hailo-8 and Hailo-8L no longer reject models larger than their on-chip memory. Hailo's own
   benchmarks show such models running in several passes, so this is now marked unchecked.
 - **Faster first load.** The landing page now downloads 244 KB of JavaScript instead of 971 KB

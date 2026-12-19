@@ -39,8 +39,10 @@ export interface Target {
   dynamicShapes: boolean;
   /** Always quantizes to INT8 (calibration required). */
   int8Only: boolean;
-  /** Runs NMS / data-dependent ops on the accelerator. */
-  nmsOnDevice: boolean;
+  /** Runs NMS / data-dependent ops on the accelerator; undefined = no source found. */
+  nmsOnDevice?: boolean;
+  /** ONNX opset range the converter accepts, when its docs state one. */
+  opset?: { min: number; max: number; source: string };
   /** Ultralytics export arguments for this target (docs.ultralytics.com/modes/export). */
   ultralytics: { format: string; name?: string; quantize?: number; note?: string };
 }

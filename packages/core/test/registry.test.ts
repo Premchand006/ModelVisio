@@ -53,7 +53,7 @@ describe("registerModel + MemoryRegistryStore", () => {
     expect(r1.version.version).toBe("1.0.0");
     expect(r1.version.sha256).toHaveLength(64);
     expect(r1.version.sizeBytes).toBe(3);
-    expect(r1.version.compat.map((c) => c.target)).toEqual(["coral", "rk3588", "kneron", "hailo"]);
+    expect(r1.version.compat.map((c) => c.target)).toEqual(["tensorrt", "coral", "rk3588", "kneron", "hailo"]);
     expect(r1.version.estimates.length).toBeGreaterThan(0);
     expect(r1.version.layers).toHaveLength(demoModel.layers.length);
 

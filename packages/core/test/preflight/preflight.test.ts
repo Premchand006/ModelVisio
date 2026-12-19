@@ -74,6 +74,7 @@ describe("known faults are flagged by the right check", () => {
     expect(check(runPreflight(m, t("hailo8l")), "static-shapes").status).toBe("fail");
     expect(check(runPreflight(m, t("rk3588")), "static-shapes").status).toBe("fail");
     expect(check(runPreflight(m, t("tensorrt")), "static-shapes").status).toBe("warn");
+    expect(check(runPreflight(m, t("openvino")), "static-shapes").status).toBe("fail"); // Intel: dynamic shapes on NPU "No"
   });
 
   it("an NMS op in the graph is an unsupported op on Hailo and a layout failure there; fine on TensorRT", () => {
@@ -85,7 +86,20 @@ describe("known faults are flagged by the right check", () => {
     expect(check(h, "output-layout").status).toBe("fail");
     expect(h.status).toBe("fail");
     expect(check(runPreflight(withNms, t("tensorrt")), "output-layout").status).toBe("pass");
-    expect(check(runPreflight(withNms, t("tensorrt")), "unsupported-ops").status).toBe("unchecked");
+    expect(check(runPreflight(withNms, t("tensorrt")), "unsupported-ops").status).toBe("pass");
+    // No source says whether Intel's NPU runs NMS: never a silent pass.
+    expect(check(runPreflight(withNms, t("openvino")), "output-layout").status).toBe("unchecked");
+  });
+
+  it("TensorRT: opset outside 9-25 fails; an op NVIDIA does not list is unchecked, a rejected one fails", () => {
+    const at = (opset: number) => check(runPreflight({ ...yolo(), opset }, t("tensorrt")), "opset").status;
+    expect([at(8), at(9), at(17), at(25), at(26)]).toEqual(["fail", "pass", "pass", "pass", "fail"]);
+    const withOp = (op: string) => {
+      const m = yolo();
+      return annotateCompat({ ...m, layers: [...m.layers, { ...m.layers[m.layers.length - 1], id: 9999, name: "x", op, compIssues: [] }] });
+    };
+    expect(check(runPreflight(withOp("MyCustomOp"), t("tensorrt")), "unsupported-ops").status).toBe("unchecked");
+    expect(check(runPreflight(withOp("QLinearConv"), t("tensorrt")), "unsupported-ops").status).toBe("fail");
   });
 
   it("an unknown preprocessing contract warns until the user states it", () => {

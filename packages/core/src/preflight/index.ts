@@ -1,7 +1,7 @@
 // Deploy pre-flight (Pillar C): run every check for one target and build the
 // export command. Pure TS.
 
-import type { Model } from "@modelvisio/parsers";
+import { TENSORRT_OPSET, TENSORRT_VERSION, type Model } from "@modelvisio/parsers";
 import { CHECKS } from "./checks";
 import { isUltralytics, metadataImgsz } from "./meta";
 import type { CheckStatus, PreflightAnswers, PreflightResult, Target } from "./types";
@@ -14,7 +14,8 @@ export { isUltralytics, metadataNames, metadataImgsz, metadataTask, outputClasse
 // format=engine|hailo|rknn|edgetpu|openvino; name selects the Hailo/RKNN chip;
 // quantize=8 replaces the deprecated int8=True and needs data= for calibration.
 export const TARGETS: Target[] = [
-  { id: "tensorrt", label: "TensorRT (Jetson)", toolchain: "tensorrt", deviceId: "orin_nano_super", dynamicShapes: true, int8Only: false, nmsOnDevice: true,
+  { id: "tensorrt", label: "TensorRT (Jetson)", toolchain: "tensorrt", deviceId: "orin_nano_super", compatId: "tensorrt", dynamicShapes: true, int8Only: false, nmsOnDevice: true,
+    opset: { ...TENSORRT_OPSET, source: `TensorRT ${TENSORRT_VERSION}; JetPack may ship an older version` },
     ultralytics: { format: "engine", quantize: 8, note: "A TensorRT engine is built for the GPU it is built on: run this on the Jetson itself." } },
   { id: "hailo8l", label: "Hailo-8L (AI HAT+ 13 TOPS)", toolchain: "hailo-dfc", deviceId: "hailo8l", compatId: "hailo", dynamicShapes: false, int8Only: true, nmsOnDevice: false,
     ultralytics: { format: "hailo", name: "hailo8l" } },
@@ -26,7 +27,9 @@ export const TARGETS: Target[] = [
     ultralytics: { format: "rknn", name: "rk3588", quantize: 8, note: "rknn-toolkit2 runs only on Linux x86-64 with Python 3.12 or older; it has no Windows or macOS builds." } },
   { id: "edgetpu", label: "Coral Edge TPU", toolchain: "edgetpu", deviceId: "coral", compatId: "coral_tpu", dynamicShapes: false, int8Only: true, nmsOnDevice: false,
     ultralytics: { format: "edgetpu" } },
-  { id: "openvino", label: "OpenVINO (Intel)", toolchain: "openvino", deviceId: "intel_npu", dynamicShapes: true, int8Only: false, nmsOnDevice: true,
+  { id: "openvino", label: "OpenVINO (Intel NPU)", toolchain: "openvino", deviceId: "intel_npu",
+    // "Dynamic shapes: CPU Yes, GPU Partial, NPU No" (docs.openvino.ai/2026, supported-devices); preview only on Lunar Lake and newer.
+    dynamicShapes: false, int8Only: false,
     ultralytics: { format: "openvino", quantize: 8 } },
 ];
 

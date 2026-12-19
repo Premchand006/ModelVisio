@@ -2,7 +2,7 @@
 // model, the target and the user's answers; none invents a rule we have no
 // source for (those report "unchecked").
 
-import { normOp } from "@modelvisio/parsers";
+import { normOp, tensorrtUnknownOps } from "@modelvisio/parsers";
 import { classifyWorkload } from "../scoring/roofline";
 import { isEnd2End, isUltralytics, metadataImgsz, metadataNames, metadataTask, outputClasses } from "./meta";
 import type { PreflightCheck, PreflightContext } from "./types";
@@ -64,6 +64,16 @@ export function staticShapes({ model, target }: PreflightContext): PreflightChec
 }
 
 export function opset({ model, target }: PreflightContext): PreflightCheck {
+  const r = target.opset;
+  if (r && model.format === "ONNX" && model.opset > 0) {
+    const ok = model.opset >= r.min && model.opset <= r.max;
+    return {
+      id: "opset", title: "Opset / version range", status: ok ? "pass" : "fail",
+      why: "Converters refuse opsets outside the range their version supports.",
+      finding: `Model opset ${model.opset}; supported ${r.min} to ${r.max} (${r.source}).`,
+      fix: ok ? undefined : `Re-export with an opset from ${r.min} to ${r.max}.`,
+    };
+  }
   return {
     id: "opset", title: "Opset / version range", status: "unchecked",
     why: "Converters refuse opsets outside the range their version supports.",
@@ -77,6 +87,7 @@ export function opset({ model, target }: PreflightContext): PreflightCheck {
 export function unsupportedOps({ model, target }: PreflightContext): PreflightCheck {
   const base = { id: "unsupported-ops" as const, title: "Unsupported ops", why: "An unsupported op stops compilation or falls back to the CPU." };
   if (!target.compatId) return { ...base, status: "unchecked", finding: `No operator rules for ${target.label} yet.`, fix: "Run the vendor compiler; it names unsupported ops." };
+  const unknown = target.compatId === "tensorrt" ? tensorrtUnknownOps(model.layers) : [];
   const hits = model.layers.flatMap((l) => l.compIssues.filter((c) => c.target === target.compatId).map((c) => ({ l, c })));
   const errors = hits.filter((h) => h.c.severity === "error");
   const warns = hits.filter((h) => h.c.severity === "warn");
@@ -86,6 +97,9 @@ export function unsupportedOps({ model, target }: PreflightContext): PreflightCh
   }
   if (warns.length) {
     return { ...base, status: "warn", finding: `${plural(warns.length, "layer")} may run on the CPU or need care: ${warns.slice(0, 4).map(name).join(", ")}${warns.length > 4 ? ", …" : ""}.`, fix: warns[0].c.msg };
+  }
+  if (unknown.length) {
+    return { ...base, status: "unchecked", finding: `Not in NVIDIA's TensorRT operator table: ${unknown.slice(0, 6).join(", ")}${unknown.length > 6 ? ", …" : ""}.`, fix: "Export to standard ONNX ops, or build the engine to confirm." };
   }
   return { ...base, status: "pass", finding: `No op the ${target.label} rules flag.` };
 }
@@ -97,6 +111,9 @@ export function outputLayout({ model, target }: PreflightContext): PreflightChec
   if (classifyWorkload(model) !== "cnnDet") return { ...base, status: "pass", finding: "Not a detector: no NMS or box decoding involved." };
   const nmsInGraph = model.layers.some((l) => NMS_OPS.has(normOp(l.op || l.type)));
   const out = model.outputShape.join("×") || "unknown";
+  if (nmsInGraph && target.nmsOnDevice == null) {
+    return { ...base, status: "unchecked", finding: `NMS is inside the graph (output ${out}); no source says whether ${target.label} runs it.`, fix: "Exporting without NMS and doing it on the host avoids the question." };
+  }
   if (nmsInGraph && !target.nmsOnDevice) {
     return { ...base, status: "fail", finding: `NMS is inside the graph (output ${out}); ${target.label} does not run it on the accelerator.`, fix: "Export without NMS (Ultralytics: nms unset) and do NMS in post-processing." };
   }

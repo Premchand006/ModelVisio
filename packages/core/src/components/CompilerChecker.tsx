@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Model } from "@modelvisio/parsers";
+import { tensorrtUnknownOps, type Model } from "@modelvisio/parsers";
 import { useT } from "../theme/ThemeContext";
 import { Badge } from "./Badge";
 import { FIXES, applicableLayers, type FixId } from "../fixes/transforms";
@@ -28,9 +28,10 @@ export function CompilerChecker({
   });
   const filtered = target === "all" ? allIssues : allIssues.filter((ci) => ci.target.includes(target));
   const targets = [
-    { id: "all", label: "All" }, { id: "coral", label: "Coral TPU" }, { id: "rk3588", label: "RK3588" },
+    { id: "all", label: "All" }, { id: "tensorrt", label: "TensorRT" }, { id: "coral", label: "Coral TPU" }, { id: "rk3588", label: "RK3588" },
     { id: "kneron", label: "Kneron" }, { id: "hailo", label: "Hailo" },
   ];
+  const unknown = target === "tensorrt" || target === "all" ? tensorrtUnknownOps(model.layers) : [];
   const errors = filtered.filter((i) => i.severity === "error").length;
   const warns = filtered.filter((i) => i.severity === "warn").length;
 
@@ -62,7 +63,8 @@ export function CompilerChecker({
       <div style={{ fontSize: 9.5, color: t.t3, lineHeight: 1.5 }}>
         Rule-based: checks each op against the vendors' documented supported-op lists and shape limits. It flags known problems only; the vendor compiler has the final word.
       </div>
-      {filtered.length === 0 && <div style={{ padding: 20, textAlign: "center", color: t.suc, fontSize: 12 }}>✓ No known incompatibilities for this target</div>}
+      {unknown.length > 0 && <div style={{ padding: 10, color: t.t2, fontSize: 12, lineHeight: 1.5, border: `1px solid ${t.bdr}`, borderRadius: 6 }}>TensorRT support is not confirmed: {unknown.slice(0, 8).join(", ")}{unknown.length > 8 ? ", …" : ""} {unknown.length === 1 ? "is" : "are"} not in NVIDIA's operator table.</div>}
+      {filtered.length === 0 && !(target === "tensorrt" && unknown.length > 0) && <div style={{ padding: 20, textAlign: "center", color: t.suc, fontSize: 12 }}>✓ No known incompatibilities for this target</div>}
       {filtered.map((ci, i) => <div key={i} style={{ background: ci.severity === "error" ? t.err + "10" : t.wrn + "10", border: `1px solid ${ci.severity === "error" ? t.err : t.wrn}30`, borderRadius: 6, padding: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
           <span style={{ fontSize: 11, fontWeight: 600, color: t.t0 }}>{ci.layer} <span style={{ color: t.t3 }}>({ci.layerType})</span></span>

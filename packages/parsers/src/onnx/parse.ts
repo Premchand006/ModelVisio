@@ -234,6 +234,7 @@ export function* onnxStream(input: ArrayBuffer | Uint8Array, opts: ParseOptions 
       qSens: meta.qSens,
       compIssues: [],
       ...(constFolded ? { constFolded: true } : {}),
+      ...(node.domain && node.domain !== "ai.onnx" ? { domain: node.domain } : {}),
     });
 
     if (chunks.enabled) {

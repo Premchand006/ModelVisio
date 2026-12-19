@@ -23,6 +23,7 @@ export type CompatTarget = {
 
 /** The runtime targets the Compiler tab offers, plus their reference device. */
 export const COMPAT_TARGETS: CompatTarget[] = [
+  { id: "tensorrt", label: "TensorRT", match: "tensorrt", deviceId: "orin_nano_super" },
   { id: "coral", label: "Coral TPU", match: "coral", deviceId: "coral" },
   { id: "rk3588", label: "RK3588", match: "rk3588", deviceId: "rk3588" },
   { id: "kneron", label: "Kneron", match: "kneron", deviceId: "kneron" },
