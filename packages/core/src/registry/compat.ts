@@ -24,6 +24,10 @@ export type CompatTarget = {
 /** The runtime targets the Compiler tab offers, plus their reference device. */
 export const COMPAT_TARGETS: CompatTarget[] = [
   { id: "tensorrt", label: "TensorRT", match: "tensorrt", deviceId: "orin_nano_super" },
+  { id: "qnn_htp", label: "QNN HTP", match: "qnn_htp", deviceId: "rb6" },
+  { id: "openvino_npu", label: "OpenVINO NPU", match: "openvino_npu", deviceId: "intel_npu" },
+  { id: "tflite_xnnpack", label: "TFLite XNNPACK", match: "tflite_xnnpack" },
+  { id: "tflite_gpu", label: "TFLite GPU", match: "tflite_gpu" },
   { id: "coral", label: "Coral TPU", match: "coral", deviceId: "coral" },
   { id: "rk3588", label: "RK3588", match: "rk3588", deviceId: "rk3588" },
   { id: "kneron", label: "Kneron", match: "kneron", deviceId: "kneron" },

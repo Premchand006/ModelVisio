@@ -102,6 +102,28 @@ describe("known faults are flagged by the right check", () => {
     expect(check(runPreflight(withOp("QLinearConv"), t("tensorrt")), "unsupported-ops").status).toBe("fail");
   });
 
+  it("QNN HTP: an op Qualcomm lists without HTP support fails, an op it does not name is unchecked, a clean YOLOv8n passes", () => {
+    const qnn = { ...t("tensorrt"), id: "qnn", label: "QNN HTP", deviceId: "rb6", compatId: "qnn_htp", opset: undefined };
+    const withOp = (op: string) => {
+      const m = yolo();
+      return annotateCompat({ ...m, layers: [...m.layers, { ...m.layers[m.layers.length - 1], id: 9999, name: "x", op, compIssues: [] }] });
+    };
+    expect(check(runPreflight(yolo(), qnn), "unsupported-ops").status).toBe("pass");
+    expect(check(runPreflight(withOp("Softplus"), qnn), "unsupported-ops").status).toBe("fail");
+    const unknown = check(runPreflight(withOp("MyCustomOp"), qnn), "unsupported-ops");
+    expect(unknown.status).toBe("unchecked");
+    expect(unknown.finding).toMatch(/Qualcomm's QNN HTP operator table: MyCustomOp/);
+  });
+
+  it("OpenVINO NPU: no Intel op list, so ops stay unchecked; a data-sized output warns", () => {
+    const r = check(runPreflight(yolo(), t("openvino")), "unsupported-ops");
+    expect(r.status).toBe("unchecked");
+    expect(r.finding).toMatch(/none is published/);
+    const m = yolo();
+    const nz = annotateCompat({ ...m, layers: [...m.layers, { ...m.layers[m.layers.length - 1], id: 9999, name: "nz", op: "NonZero", compIssues: [] }] });
+    expect(check(runPreflight(nz, t("openvino")), "unsupported-ops").status).toBe("warn");
+  });
+
   it("an unknown preprocessing contract warns until the user states it", () => {
     const m = { ...ZOO.resnet50(), metadata: undefined };
     expect(check(runPreflight(m, t("rk3588")), "input-contract").status).toBe("warn");

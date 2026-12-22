@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Model, ModelLayer } from "@modelvisio/parsers";
+import { annotateCompat, type Model, type ModelLayer } from "@modelvisio/parsers";
 import { demoModel } from "../../src/demo/demoModel";
 import { decide, perfForUnit, perfsForUnits, type DeployUnit } from "../../src/decision";
 import { scoreDevice } from "../../src/scoring/scoreDevice";
@@ -55,6 +55,32 @@ describe("perfForUnit: model + unit → engine input", () => {
     expect(ok.compile.note).toMatch(/JetPack may ship an older/);
     // The demo model uses grouped blocks (C2f_Block) that are not ONNX ops.
     expect(perfForUnit(demoModel, ORIN_NANO_SUPER).compile.note).toMatch(/C2f_Block/);
+  });
+
+  it("QNN HTP (RB6): pass from Qualcomm's table, CPU fallback for an op without HTP support, unchecked for an unnamed op", () => {
+    const rb6 = unitOn("rb6", "rb6");
+    const ok = perfForUnit(ZOO.yolov8n(), rb6);
+    expect(ok.compile.status).toBe("pass");
+    expect(ok.compile.note).toMatch(/QNN operator table/);
+    const add = (op: string): Model => {
+      const m = ZOO.yolov8n();
+      const last = m.layers[m.layers.length - 1];
+      const extra: ModelLayer = { ...last, id: 9999, name: "extra", op, type: op, compIssues: [] };
+      return annotateCompat({ ...m, layers: [...m.layers, extra] });
+    };
+    const soft = perfForUnit(add("Softplus"), rb6);
+    expect(soft.compile.status).toBe("pass");
+    expect(soft.compile.note).toMatch(/fall back to the host CPU/);
+    expect(scoreDevice(add("Softplus"), HW.find((d) => d.id === "rb6")!).opSupport.fallbackOps).toBe(1);
+    const odd = perfForUnit(add("MyCustomOp"), rb6);
+    expect(odd.compile.status).toBe("unchecked");
+    expect(odd.compile.note).toMatch(/Qualcomm's QNN HTP operator table: MyCustomOp/);
+  });
+
+  it("OpenVINO NPU: Intel publishes no op list, so compile stays unchecked", () => {
+    const p = perfForUnit(ZOO.yolov8n(), unitOn("npu", "intel_npu"));
+    expect(p.compile.status).toBe("unchecked");
+    expect(p.compile.note).toMatch(/none is published/);
   });
 
   it("devices with rules report pass / fallback / fail from the compat findings", () => {

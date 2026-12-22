@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { tensorrtUnknownOps, type Model } from "@modelvisio/parsers";
+import { OP_TABLES, compatUnknownOps, type Model, type OpTableTarget } from "@modelvisio/parsers";
 import { useT } from "../theme/ThemeContext";
 import { Badge } from "./Badge";
 import { FIXES, applicableLayers, type FixId } from "../fixes/transforms";
@@ -29,10 +29,13 @@ export function CompilerChecker({
   });
   const filtered = target === "all" ? allIssues : allIssues.filter((ci) => ci.target.includes(target));
   const targets = [
-    { id: "all", label: "All" }, { id: "tensorrt", label: "TensorRT" }, { id: "coral", label: "Coral TPU" }, { id: "rk3588", label: "RK3588" },
-    { id: "kneron", label: "Kneron" }, { id: "hailo", label: "Hailo" },
+    { id: "all", label: "All" }, { id: "tensorrt", label: "TensorRT" }, { id: "qnn_htp", label: "QNN HTP" },
+    { id: "openvino_npu", label: "OpenVINO NPU" }, { id: "tflite_xnnpack", label: "TFLite XNNPACK" }, { id: "tflite_gpu", label: "TFLite GPU" },
+    { id: "coral", label: "Coral TPU" }, { id: "rk3588", label: "RK3588" }, { id: "kneron", label: "Kneron" }, { id: "hailo", label: "Hailo" },
   ];
-  const unknown = target === "tensorrt" || target === "all" ? tensorrtUnknownOps(model.layers) : [];
+  // Targets ruled by an operator table: ops the table does not name are "not confirmed", never a pass.
+  const tableTargets = (Object.keys(OP_TABLES) as OpTableTarget[]).filter((k) => target === "all" || target === k);
+  const unknown = tableTargets.map((k) => ({ k, ops: compatUnknownOps(k, model.layers) })).filter((u) => u.ops.length > 0);
   const errors = filtered.filter((i) => i.severity === "error").length;
   const warns = filtered.filter((i) => i.severity === "warn").length;
 
@@ -64,8 +67,8 @@ export function CompilerChecker({
       <div style={{ fontSize: FS.label, color: t.t3, lineHeight: 1.5 }}>
         Rule-based: checks each op against the vendors' documented supported-op lists and shape limits. It flags known problems only; the vendor compiler has the final word.
       </div>
-      {unknown.length > 0 && <div style={{ padding: 10, color: t.t2, fontSize: FS.label, lineHeight: 1.5, border: `1px solid ${t.bdr}`, borderRadius: 6 }}>TensorRT support is not confirmed: {unknown.slice(0, 8).join(", ")}{unknown.length > 8 ? ", …" : ""} {unknown.length === 1 ? "is" : "are"} not in NVIDIA's operator table.</div>}
-      {filtered.length === 0 && !(target === "tensorrt" && unknown.length > 0) && <div style={{ padding: 20, textAlign: "center", color: t.suc, fontSize: FS.label }}>✓ No known incompatibilities for this target</div>}
+      {unknown.map(({ k, ops }) => <div key={k} style={{ padding: 10, color: t.t2, fontSize: FS.label, lineHeight: 1.5, border: `1px solid ${t.bdr}`, borderRadius: 6 }}>{OP_TABLES[k].label} support is not confirmed: {ops.slice(0, 8).join(", ")}{ops.length > 8 ? ", …" : ""} {ops.length === 1 ? "is" : "are"} not in {OP_TABLES[k].table}.</div>)}
+      {filtered.length === 0 && !(target !== "all" && unknown.length > 0) && <div style={{ padding: 20, textAlign: "center", color: t.suc, fontSize: FS.label }}>✓ No known incompatibilities for this target</div>}
       {filtered.map((ci, i) => <div key={i} style={{ background: ci.severity === "error" ? t.err + "10" : t.wrn + "10", border: `1px solid ${ci.severity === "error" ? t.err : t.wrn}30`, borderRadius: 6, padding: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
           <span style={{ fontSize: FS.label, fontWeight: 600, color: t.t0 }}>{ci.layer} <span style={{ color: t.t3 }}>({ci.layerType})</span></span>

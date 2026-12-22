@@ -16,12 +16,18 @@ import type { Model, ModelLayer } from "./types";
 //           "Model requirements": static tensor sizes, at most 3 non-unit
 //           dimensions, a single CPU/TPU partition point).
 //   TensorRT: NVIDIA's ONNX operator table (lists below).
+//   QNN HTP, OpenVINO NPU, TFLite XNNPACK / GPU delegates: the vendors' own
+//           operator lists, below with their URLs and versions.
 //   RKNN / Hailo DFC / Kneron toolchain: fixed-function NPU compilers that
 //           require static input shapes and do not lower data-dependent or
 //           control-flow ops (NMS, NonZero, TopK, Loop/If, Scatter...).
 
-export type CompatTarget = "tensorrt" | "coral_tpu" | "rk3588" | "hailo" | "kneron_kl720";
-export const COMPAT_TARGETS: CompatTarget[] = ["tensorrt", "coral_tpu", "rk3588", "hailo", "kneron_kl720"];
+export type CompatTarget =
+  | "tensorrt" | "qnn_htp" | "openvino_npu" | "tflite_xnnpack" | "tflite_gpu"
+  | "coral_tpu" | "rk3588" | "hailo" | "kneron_kl720";
+export const COMPAT_TARGETS: CompatTarget[] = [
+  "tensorrt", "qnn_htp", "openvino_npu", "tflite_xnnpack", "tflite_gpu", "coral_tpu", "rk3588", "hailo", "kneron_kl720",
+];
 
 type Issue = ModelLayer["compIssues"][number];
 
@@ -135,18 +141,130 @@ export const TENSORRT_SUPPORTED: readonly string[] = [
   "ThresholdedRelu", "Tile", "TopK", "Transpose", "Trilu", "Unsqueeze", "Upsample", "Where", "Xor",
 ];
 
+// ── Qualcomm QNN HTP table ─────────────────────────────────────────────────
+// Qualcomm AI Engine Direct (QNN / QAIRT) "Supported Operations" table:
+// https://docs.qualcomm.com/doc/80-63442-10/topic/SupportedOps.html
+// (checked 2026-12-23; page last published 2026-11-09, op set 2.15.0 =
+// QAIRT SDK 2.52.0; ONNX column "Opset <= 24"). Each row maps ONNX ops to a
+// QNN op and marks HTP support per precision (BF16 / FP16 / INT16 / INT8 /
+// other). An ONNX op counts as supported when any HTP column of a row it
+// converts to says YES, and as unsupported when every row it converts to says
+// NO for all HTP columns. Rows that only take Caffe2 or command-line inputs are
+// left out. Support for one precision does not mean every precision: the
+// converter and the HTP op-definition supplement have the final word.
+
+export const QNN_HTP_VERSION = "QAIRT 2.52.0";
+export const QNN_HTP_OPSET_MAX = 24;
+export const QNN_HTP_SOURCE = "https://docs.qualcomm.com/doc/80-63442-10/topic/SupportedOps.html";
+
+export const QNN_HTP_UNSUPPORTED: readonly string[] = [
+  "ConstantOfShape", "LpPool", "MaxRoiPool", "ReduceProd", "ReduceSumSquare", "Shape", "Softplus",
+];
+
+export const QNN_HTP_SUPPORTED: readonly string[] = [
+  "Abs", "Add", "And", "ArgMax", "ArgMin", "Asin", "Atan", "AveragePool", "BatchNormalization", "Cast", "Ceil", "Clip",
+  "Concat", "Conv", "ConvTranspose", "Cos", "CumSum", "DepthToSpace", "DequantizeLinear", "Div", "Elu", "Equal", "Exp",
+  "Flatten", "Floor", "GRU", "Gather", "GatherElements", "GatherND", "Gelu", "Gemm", "GlobalAveragePool",
+  "GlobalMaxPool", "Greater", "GreaterOrEqual", "GridSample", "GroupNormalization", "InstanceNormalization", "IsInf",
+  "IsNaN", "LRN", "LSTM", "LayerNormalization", "LeakyRelu", "Less", "LessOrEqual", "Log", "LogSoftmax",
+  "LpNormalization", "MatMul", "Max", "MaxPool", "Min", "Mod", "Mul", "Neg", "NonMaxSuppression", "NonZero", "Not",
+  "OneHot", "Or", "PRelu", "Pad", "Pow", "QLinearConv", "QLinearMatMul", "QuantizeLinear", "RMSNormalization",
+  "RandomUniformLike", "Reciprocal", "ReduceMax", "ReduceMean", "ReduceMin", "ReduceSum", "Relu", "Reshape", "Resize",
+  "RoiAlign", "RotaryEmbedding", "Round", "STFT", "Scatter", "ScatterElements", "ScatterND", "Sigmoid", "Sign", "Sin",
+  "Slice", "Softmax", "SpaceToDepth", "Split", "Sqrt", "Squeeze", "Sub", "Sum", "Tanh", "Tile", "TopK", "Transpose",
+  "Unsqueeze", "Where", "Xor",
+];
+
+// ── Intel OpenVINO NPU ─────────────────────────────────────────────────────
+// No per-operator support list for the NPU was found. OpenVINO's "Supported
+// Operations" page (https://docs.openvino.ai/2026/documentation/compatibility-and-support/supported-operations.html,
+// data as of OpenVINO 2025.4.1) lists what the framework frontends convert,
+// not what the NPU compiles, and its device conformance report gives test pass
+// rates on OpenVINO IR ops (Convolution-1 on NPU: 19% of tests passed), which
+// is not a support list. So every op stays unchecked on the NPU. The one rule
+// kept is sourced: the NPU takes no dynamic shapes ("Dynamic shapes: NPU No",
+// supported-devices page), so an op whose output size depends on the data
+// cannot have a fixed shape there.
+
+export const OPENVINO_NPU_VERSION = "2025.4.1";
+export const OPENVINO_NPU_SOURCE = "https://docs.openvino.ai/2026/documentation/compatibility-and-support/supported-devices.html";
+const DYNAMIC_OUTPUT = set(
+  "nonmaxsuppression", "nonmaxsuppressionv4", "nonmaxsuppressionv5", "nms", "multiclassnms", "multiclassnms3",
+  "nonzero", "unique",
+);
+
+// ── TFLite (LiteRT) delegates ──────────────────────────────────────────────
+// TFLite builtin names (CONV_2D ...). An op outside a delegate's list runs on
+// TFLite's own CPU kernels instead: the model still runs, more slowly. ONNX or
+// other framework names are not TFLite ops and stay unchecked.
+//
+// XNNPACK: "Limitations and supported operators" in
+// https://github.com/tensorflow/tensorflow/blob/master/tensorflow/lite/delegates/xnnpack/README.md
+// (checked 2026-12-23 at commit b86f504, 2026-11-25). Quantized inference has
+// its own, shorter list and needs extra build flags.
+export const TFLITE_XNNPACK_VERSION = "TensorFlow master b86f504 (2026-11-25)";
+export const TFLITE_XNNPACK_SOURCE = "https://github.com/tensorflow/tensorflow/blob/master/tensorflow/lite/delegates/xnnpack/README.md";
+export const TFLITE_XNNPACK_SUPPORTED: readonly string[] = [
+  "ABS", "ADD", "AVERAGE_POOL_2D", "CEIL", "CONCATENATION", "CONV_2D", "DEPTH_TO_SPACE", "DEPTHWISE_CONV_2D", "DIV",
+  "ELU", "FULLY_CONNECTED", "FLOOR", "HARD_SWISH", "LEAKY_RELU", "LOGISTIC", "MAX_POOL_2D", "MAXIMUM", "MEAN",
+  "MINIMUM", "MUL", "NEG", "PAD", "PRELU", "RELU", "RELU6", "RELU_N1_TO_1", "RESHAPE", "RESIZE_BILINEAR", "ROUND",
+  "SLICE", "SOFTMAX", "SPACE_TO_DEPTH", "SPLIT", "SQRT", "SQUARE", "SQUARED_DIFFERENCE", "STRIDED_SLICE", "SUB",
+  "TANH", "TRANSPOSE", "TRANSPOSE_CONV",
+];
+export const TFLITE_XNNPACK_QUANTIZED: readonly string[] = [
+  "ADD", "CONCATENATION", "CONV_2D", "DEPTH_TO_SPACE", "DEPTHWISE_CONV_2D", "DEQUANTIZE", "ELU", "FULLY_CONNECTED",
+  "LEAKY_RELU", "LOGISTIC", "MAX_POOL_2D", "MEAN", "MUL", "PAD", "QUANTIZE", "RESHAPE", "RESIZE_BILINEAR", "SLICE",
+  "SPACE_TO_DEPTH", "SPLIT", "SUB", "TANH", "TRANSPOSE", "TRANSPOSE_CONV",
+];
+
+// GPU delegate: "GPU ML operations support" in
+// https://developers.google.com/edge/litert/performance/gpu (last updated 2026-12-08):
+// 16- and 32-bit float; every op at version 1 unless quantization support is
+// enabled; DEPTHWISE_CONV_2D v1-2, RESIZE_BILINEAR v1-3, LSTM v2 (basic only).
+export const TFLITE_GPU_VERSION = "LiteRT docs, 2026-12-08";
+export const TFLITE_GPU_SOURCE = "https://developers.google.com/edge/litert/performance/gpu";
+export const TFLITE_GPU_SUPPORTED: readonly string[] = [
+  "ADD", "AVERAGE_POOL_2D", "CONCATENATION", "CONV_2D", "DEPTHWISE_CONV_2D", "EXP", "FULLY_CONNECTED", "LOGICAL_AND",
+  "LOGISTIC", "LSTM", "MAX_POOL_2D", "MAXIMUM", "MINIMUM", "MUL", "PAD", "PRELU", "RELU", "RELU6", "RESHAPE",
+  "RESIZE_BILINEAR", "SOFTMAX", "STRIDED_SLICE", "SUB", "TRANSPOSE_CONV",
+];
+
 /**
  * The op lists the rules above match against (normalized with normOp), for
  * documentation such as the website's operator-support page.
  */
-export const COMPAT_RULE_OPS: { dataDependent: readonly string[]; coralUnsupported: readonly string[]; tensorrtUnsupported: readonly string[]; resize: readonly string[]; softmax: readonly string[]; matmul: readonly string[] } = {
+export const COMPAT_RULE_OPS: {
+  dataDependent: readonly string[]; coralUnsupported: readonly string[]; tensorrtUnsupported: readonly string[];
+  qnnHtpUnsupported: readonly string[]; openvinoNpuDynamicOutput: readonly string[];
+  tfliteXnnpackSupported: readonly string[]; tfliteGpuSupported: readonly string[];
+  resize: readonly string[]; softmax: readonly string[]; matmul: readonly string[];
+} = {
   dataDependent: [...DATA_DEPENDENT],
   coralUnsupported: [...CORAL_UNSUPPORTED],
   tensorrtUnsupported: TENSORRT_UNSUPPORTED,
+  qnnHtpUnsupported: QNN_HTP_UNSUPPORTED,
+  openvinoNpuDynamicOutput: [...DYNAMIC_OUTPUT],
+  tfliteXnnpackSupported: TFLITE_XNNPACK_SUPPORTED,
+  tfliteGpuSupported: TFLITE_GPU_SUPPORTED,
   resize: [...RESIZE],
   softmax: [...SOFTMAX],
   matmul: [...MATMUL],
 };
+
+/** Targets whose rules come from an operator table: an op outside it is unknown, never a pass. */
+export type OpTableTarget = "tensorrt" | "qnn_htp" | "openvino_npu" | "tflite_xnnpack" | "tflite_gpu";
+
+/** Who publishes each table, how the UI names it, and where it comes from. */
+export const OP_TABLES: Record<OpTableTarget, { label: string; table: string; source: string; version: string; complete: boolean }> = {
+  tensorrt: { label: "TensorRT", table: "NVIDIA's TensorRT operator table", source: TENSORRT_SOURCE, version: `TensorRT ${TENSORRT_VERSION}`, complete: true },
+  qnn_htp: { label: "QNN HTP", table: "Qualcomm's QNN HTP operator table", source: QNN_HTP_SOURCE, version: QNN_HTP_VERSION, complete: true },
+  // No list exists: every op is unknown.
+  openvino_npu: { label: "OpenVINO NPU", table: "Intel's NPU operator list (none is published)", source: OPENVINO_NPU_SOURCE, version: `OpenVINO ${OPENVINO_NPU_VERSION}`, complete: false },
+  tflite_xnnpack: { label: "TFLite XNNPACK", table: "the XNNPACK delegate's operator list", source: TFLITE_XNNPACK_SOURCE, version: TFLITE_XNNPACK_VERSION, complete: true },
+  tflite_gpu: { label: "TFLite GPU", table: "the TFLite GPU delegate's operator list", source: TFLITE_GPU_SOURCE, version: TFLITE_GPU_VERSION, complete: true },
+};
+
+export const isOpTableTarget = (t: string | undefined): t is OpTableTarget => !!t && t in OP_TABLES;
 
 const TRT_NO = new Set(TENSORRT_UNSUPPORTED.map(normOp));
 // SiLU is Swish with beta 1; exporters usually split it into Sigmoid + Mul.
@@ -166,20 +284,62 @@ function tensorrtIssue(l: ModelLayer, op: string): Issue | undefined {
   return bad ? issue("tensorrt", "error", `${bad} (TensorRT ${TENSORRT_VERSION} operator table). A plain TensorRT build fails here: rewrite the op, or use ONNX Runtime's TensorRT provider to run it outside the engine.`) : undefined;
 }
 
+const QNN_NO = new Set(QNN_HTP_UNSUPPORTED.map(normOp));
+// SiLU is exported as Sigmoid + Mul, both with HTP support; some graphs here
+// (and the zoo) carry it fused under one name.
+const QNN_YES = new Set([...QNN_HTP_SUPPORTED.map(normOp), "silu"]);
+const XNN_FP = new Set(TFLITE_XNNPACK_SUPPORTED.map(normOp));
+const XNN_Q = new Set(TFLITE_XNNPACK_QUANTIZED.map(normOp));
+const TFL_GPU = new Set(TFLITE_GPU_SUPPORTED.map(normOp));
+const isInt8 = (l: ModelLayer) => /^u?int8$/.test(l.dt);
+
+/** Qualcomm's table: an op whose every QNN mapping has no HTP implementation. */
+function qnnIssue(l: ModelLayer, op: string): Issue | undefined {
+  if (isCustom(l) || !QNN_NO.has(op)) return undefined;
+  return issue("qnn_htp", "error", `${l.op} has no HTP implementation in Qualcomm's QNN operator table (${QNN_HTP_VERSION}). A graph built for the HTP alone fails here; ONNX Runtime's QNN provider runs it on the CPU instead. Rewrite the op to keep the whole graph on the NPU.`);
+}
+
+/** OpenVINO NPU: the only sourced rule is "no dynamic shapes". */
+function openvinoNpuIssue(l: ModelLayer, op: string): Issue | undefined {
+  if (isCustom(l) || !DYNAMIC_OUTPUT.has(op)) return undefined;
+  return issue("openvino_npu", "warn", `${l.op} has an output size that depends on the data, and Intel's NPU does not take dynamic shapes (OpenVINO supported-devices page). Expect it to fail on the NPU or need the CPU: cut the graph before it and do this step on the host.`);
+}
+
+/** Whether a target's table names this op (supported or not). */
+function inTable(target: OpTableTarget, l: ModelLayer, op: string): boolean {
+  switch (target) {
+    case "tensorrt": return TRT_YES.has(op) || TRT_NO.has(op);
+    case "qnn_htp": return QNN_YES.has(op) || QNN_NO.has(op);
+    case "openvino_npu": return DYNAMIC_OUTPUT.has(op);
+    case "tflite_xnnpack": return (isInt8(l) ? XNN_Q : XNN_FP).has(op);
+    case "tflite_gpu": return TFL_GPU.has(op);
+  }
+}
+
 /**
- * Op types on neither of NVIDIA's lists (custom domains, other frameworks'
- * names, checkpoints without a graph). While any remain, TensorRT support is
- * not established, so callers must report "unchecked", never a pass.
+ * Op types a target's operator table does not name (custom domains, other
+ * frameworks' names, checkpoints without a graph; for the OpenVINO NPU, which
+ * has no published table, every op). While any remain, support on that target
+ * is not established, so callers must report "unchecked", never a pass.
+ * Targets without a table (Coral, RKNN, Hailo, Kneron) return [].
  */
-export function tensorrtUnknownOps(layers: readonly ModelLayer[]): string[] {
+export function compatUnknownOps(target: string | undefined, layers: readonly ModelLayer[]): string[] {
+  if (!isOpTableTarget(target)) return [];
   const out = new Set<string>();
   for (const l of layers) {
     const op = normOp(l.op || l.type);
     if (l.constFolded || l.group === "input" || INPUT.has(op)) continue;
+    // Integer shape arithmetic is folded by these converters for a static input.
+    if (target !== "tensorrt" && isShapeMath(l) && !DATA_DEPENDENT.has(op)) continue;
     if (isCustom(l)) out.add(`${l.domain}.${l.op}`);
-    else if (!TRT_YES.has(op) && !TRT_NO.has(op)) out.add(l.op || l.type);
+    else if (!inTable(target, l, op)) out.add(l.op || l.type);
   }
   return [...out];
+}
+
+/** compatUnknownOps for TensorRT (NVIDIA's lists). */
+export function tensorrtUnknownOps(layers: readonly ModelLayer[]): string[] {
+  return compatUnknownOps("tensorrt", layers);
 }
 
 /** Rule-based compatibility findings for one layer. */
@@ -199,6 +359,7 @@ export function layerCompat(l: ModelLayer): Issue[] {
       out.push(issue("rk3588", "warn", `Dynamic input shape ${dims}: RKNN builds for fixed shapes (or a preset list via dynamic_input). Re-export with a static input size.`));
       out.push(issue("hailo", "error", `Dynamic input shape ${dims}: the Hailo Dataflow Compiler requires static shapes. Re-export with a static input size.`));
       out.push(issue("kneron_kl720", "error", `Dynamic input shape ${dims}: the Kneron toolchain requires static shapes. Re-export with a static input size.`));
+      out.push(issue("openvino_npu", "error", `Dynamic input shape ${dims}: Intel's NPU does not take dynamic shapes (OpenVINO supported-devices page). Re-export with a static input size, or reshape the model before compiling.`));
     }
     return out;
   }
@@ -209,6 +370,8 @@ export function layerCompat(l: ModelLayer): Issue[] {
   if (trt) out.push(trt);
 
   if (isShapeMath(l) && !DATA_DEPENDENT.has(op)) return out;
+
+  for (const extra of [qnnIssue(l, op), openvinoNpuIssue(l, op)]) if (extra) out.push(extra);
 
   if (DATA_DEPENDENT.has(op)) {
     const what = `${l.op} is data-dependent (its output size or control flow depends on the input values)`;
