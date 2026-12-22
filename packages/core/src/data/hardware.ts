@@ -60,6 +60,9 @@ export type DeviceSpec = {
   /** Fixed per-inference dispatch/host-sync overhead (ms). Caps FPS for tiny
    *  models on over-provisioned or host-attached (USB/PCIe) accelerators. */
   dispatchMs: number;
+  /** Host link to a PCIe accelerator, GB/s, when it differs from the vendor's
+   *  test bench. Dataflow parts reload weights over it on every context switch. */
+  hostLinkGBs?: number;
 
   // Calibration & provenance
   util: Util;
@@ -241,7 +244,6 @@ export const HW: DeviceSpec[] = [
     toolchain: ["HailoRT", "Dataflow Compiler"], fmts: ["ONNX", "TFLite", "HailoRT"],
     quant: { int8Only: true, perChannel: true, mixedPrecision: false },
     cpuFallback: "none", dispatchMs: 0.2, util: U_DATAFLOW,
-    measured: { workload: "cnnCls", fps: 1371, refOps: 8.2e9, precision: "int8", refModel: "resnet50_v1", batch: 8, note: "Hailo AI SW Suite v2024-10 ResNet-50 (batch 8)" },
     formFactor: "M.2/mPCIe/PCIe", hostDependency: true, conf: "B",
     notes: "DRAM-free dataflow: weights resident on-chip. Official: ResNet-50 1,371 fps @3.7ms 375 FPS/W (~42% util); YOLOv5m-640 242 fps 45 FPS/W (~24% util). No external DRAM, but models larger than on-chip memory still run: the Dataflow Compiler splits them into contexts and pages weights from the host over PCIe, at a throughput cost (Hailo Model Zoo v2.20: YOLOv8m 66.9 fps at batch 1 vs 149 at batch 8).",
     src: ["Hailo AI SW Suite v2024-10 benchmark table; HailoRT log (1371.26 fps, 3.39 ms, 3.96 W)"],

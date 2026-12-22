@@ -8,6 +8,14 @@
     "source": "https://www.raspberrypi.com/products/raspberry-pi-5/",
     "date": "2026-12-16"
   },
+  "pcie": {
+    "gen": 2,
+    "lanes": 1,
+    "GBs": 0.5,
+    "source": "https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#raspberry-pi-connector-for-pcie",
+    "date": "2026-12-23",
+    "note": "The PCIe connector is Gen 2.0 x1 (5 GT/s, 0.5 GB/s) by default. Gen 3.0 (about 1 GB/s) can be enabled with dtparam=pciex1_gen=3, but Raspberry Pi does not certify the Pi 5 at Gen 3.0 speeds."
+  },
   "decode": {
     "source": "https://www.raspberrypi.com/products/raspberry-pi-5/",
     "date": "2026-12-16",
@@ -22,7 +30,7 @@
   },
   "costs": {
     "estimate": true,
-    "preprocessMsPerMP": 2.0,
+    "preprocessMsPerMP": 2,
     "nmsMsPer1kCandidates": 0.1,
     "swDecodeMsPer1080pFrame": 8,
     "note": "Assumed per-frame CPU costs, not measured: scaled from a 2.4 GHz Cortex-A76 baseline (resize + normalize 2.0 ms per source megapixel, NMS 0.1 ms per 1,000 candidates, software H.264/H.265 decode 8 ms per 1080p frame). Phase 4 replaces these with measurements on real boards."

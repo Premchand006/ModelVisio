@@ -1,0 +1,23 @@
+{
+  "u": 0.4123,
+  "widthSat": 64.0215,
+  "alpha": 3.0154,
+  "switchMs": 0.331,
+  "capacity": {
+    "hailo8": 244.0635,
+    "hailo8l": 29.5629
+  },
+  "fittedOn": {
+    "source": "Hailo Model Zoo",
+    "version": "Hailo Dataflow Compiler v2.20.0",
+    "points": 24,
+    "networks": [
+      "mobilenet_v2",
+      "resnet18",
+      "resnet50_v1",
+      "yolov8m",
+      "yolov8n",
+      "yolov8s"
+    ]
+  }
+}

@@ -62,7 +62,10 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
     };
   }
 
-  const s = scoreDevice(model, dev);
+  // A PCIe accelerator on a host with a slower link than the vendor's bench
+  // (Pi 5: Gen 2 x1) reloads multi-context weights more slowly.
+  const hostLink = hostById(unit.hostId)?.pcie;
+  const s = scoreDevice(model, hostLink ? { ...dev, hostLinkGBs: hostLink.GBs } : dev);
   const vendor = (opts.vendors ?? BACKTEST_VENDORS)[dev.v];
   let fps: FpsEstimate;
   let fpsNote: string | undefined;
@@ -97,8 +100,9 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
       : "datasheet";
     fps = fpsRange(s.fps, u, proxy ? "guess" : source);
     fpsNote = (proxy ? proxy + " " : "") + (vendor && vendor.n >= 5
-      ? `Roofline estimate; for ${dev.v} our estimates needed ±${Math.round(vendor.u * 100)}% to cover ${vendor.n} public measurements.`
-      : `Roofline estimate; too few public measurements for ${dev.v} to size the error, so ±${Math.round(u * 100)}% is assumed.`);
+      ? `${s.roofline.contexts != null ? "Dataflow" : "Roofline"} estimate; for ${dev.v} our estimates needed ±${Math.round(vendor.u * 100)}% to cover ${vendor.n} public measurements.`
+      : `${s.roofline.contexts != null ? "Dataflow" : "Roofline"} estimate; too few public measurements for ${dev.v} to size the error, so ±${Math.round(u * 100)}% is assumed.`)
+      + (s.roofline.contexts != null && s.roofline.utilNote ? ` ${s.roofline.utilNote}.` : "");
   }
 
   const { footprintBytes, budgetBytes } = s.memory;

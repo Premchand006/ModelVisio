@@ -15,6 +15,7 @@
 import type { Model } from "@modelvisio/parsers";
 import { BYTES, type DeviceSpec, type Precision } from "../data/hardware";
 import { calibratedUtil, classifyWorkload, fusedTensors, peakOpsPerSec, pickPrecision, trafficElems, type WorkloadClass } from "../scoring/roofline";
+import { dataflowTimes, HAILO_DATAFLOW, isDataflowDevice, laneEff, macWidth, ZOO_LINK_GBS } from "../scoring/dataflow";
 
 /** Element count of a tensor shape (dynamic/unknown dims count as 1; empty → 0).
  *  Same convention as scoring/roofline.ts so totals line up exactly. */
@@ -32,6 +33,8 @@ export type PreparedLayers = {
   /** Activation elements read + written per layer (fused intermediates excluded). */
   actElems: Float64Array;
   params: Float64Array;
+  /** Channels per group of MAC layers for the dataflow model (0 = not a MAC layer, NaN = unknown). */
+  width: Float64Array;
   workload: WorkloadClass;
 };
 
@@ -40,6 +43,7 @@ export function prepareLayers(model: Model): PreparedLayers {
   const flops = new Float64Array(n);
   const actElems = new Float64Array(n);
   const params = new Float64Array(n);
+  const width = new Float64Array(n);
   const ids: number[] = [];
   const names: string[] = [];
   const ops: string[] = [];
@@ -51,8 +55,9 @@ export function prepareLayers(model: Model): PreparedLayers {
     flops[i] = l.flops || l.macs * 2;
     actElems[i] = trafficElems(l, fused); // same accounting as the scoring roofline
     params[i] = l.params;
+    width[i] = macWidth(l);
   });
-  return { ids, names, ops, flops, actElems, params, workload: classifyWorkload(model) };
+  return { ids, names, ops, flops, actElems, params, width, workload: classifyWorkload(model) };
 }
 
 export type LayerTime = {
@@ -102,6 +107,7 @@ export function rooflineFromPrepared(
 ): LayerRooflineResult {
   const bpe = BYTES[prec];
   const peak = opts.peakOps ?? peakOpsPerSec(dev, prec);
+  if (isDataflowDevice(dev.id)) return dataflowFromPrepared(p, dev, prec, peak, opts);
   const bw = dev.bandwidthGBs * 1e9;
   const onchip = dev.memType === "onchip";
   const cal = calibratedUtil(dev, p.workload);
@@ -131,6 +137,30 @@ export function rooflineFromPrepared(
     latencyMs: computeMs + dev.dispatchMs, dispatchMs: dev.dispatchMs,
     util: u, calibrated: cal.calibrated, peakOps: peak, bandwidth: bw,
     ridgeAI: bw > 0 ? peak / bw : Infinity, workload: p.workload,
+  };
+}
+
+/**
+ * Hailo-8 / 8L: per-layer compute time from the dataflow model; the context
+ * reload (if any) is reported as dispatch, so totals equal estimateRoofline.
+ */
+function dataflowFromPrepared(p: PreparedLayers, dev: DeviceSpec, prec: Precision, peak: number, opts: RooflineOpts): LayerRooflineResult {
+  const fit = HAILO_DATAFLOW;
+  const layers: LayerTime[] = [];
+  let gops = 0, params = 0, effOps = 0, idealSec = 0;
+  for (let i = 0; i < p.flops.length; i++) {
+    const ops = p.flops[i];
+    gops += ops / 1e9; params += p.params[i]; idealSec += ops / peak;
+    const sec = p.width[i] === 0 ? 0 : ops / laneEff(p.width[i], fit.widthSat) / (peak * fit.u);
+    if (p.width[i] !== 0) effOps += ops / laneEff(p.width[i], fit.widthSat);
+    if (!opts.totalsOnly) layers.push({ id: p.ids[i], name: p.names[i], op: p.ops[i], flops: ops, bytes: 0, ai: Infinity, timeMs: sec * 1000, bound: "compute" });
+  }
+  const t = dataflowTimes({ ops: new Float64Array(0), width: new Float64Array(0), gops, weightMB: params / 1e6 }, dev.id, peak, 1, fit, dev.hostLinkGBs ?? ZOO_LINK_GBS, effOps);
+  const computeMs = t.computeSec * 1000, dispatchMs = t.reloadSec * 1000;
+  return {
+    prec, layers, idealMs: idealSec * 1000, computeMs, latencyMs: computeMs + dispatchMs, dispatchMs,
+    util: t.computeSec > 0 ? idealSec / t.computeSec : fit.u, calibrated: true, peakOps: peak,
+    bandwidth: dev.bandwidthGBs * 1e9, ridgeAI: dev.bandwidthGBs > 0 ? peak / (dev.bandwidthGBs * 1e9) : Infinity, workload: p.workload,
   };
 }
 

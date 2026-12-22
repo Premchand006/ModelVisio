@@ -9,6 +9,7 @@ import { HW } from "../../src/data/hardware";
 import { calibratedUtil, estimateRoofline, scalePeak } from "../../src/scoring/roofline";
 import { ZOO, type ZooKey } from "../../src/truth/zoo";
 import {
+  fitHailoDataflow,
   backtestMarkdown, percentile, predictPoint, runBacktest, summarize,
   DEFAULT_U, MAX_U, MIN_U, type PointResult,
 } from "../../src/truth/backtest";
@@ -44,6 +45,38 @@ describe("back-test report", () => {
   });
 });
 
+describe("Hailo dataflow fit", () => {
+  it("the committed fit is what the measurements give (src/data/fits/hailo-dataflow.json)", async () => {
+    await expect(JSON.stringify(round(fitHailoDataflow()), null, 2) + "\n").toMatchFileSnapshot("../../src/data/fits/hailo-dataflow.json");
+  });
+
+  it("single-context networks give the same FPS at batch 1 and 8; multi-context ones are faster batched", () => {
+    const rep = runBacktest();
+    for (const d of rep.dataflow!.rows) {
+      const r = estimateRoofline(ZOO[d.model as ZooKey](), HW.find((x) => x.id === d.device)!);
+      expect(r.contexts).toBe(d.contexts);
+      if (d.contexts === 1) expect(r.throughputFps).toBeCloseTo(r.fps, 6);
+      else expect(r.throughputFps).toBeGreaterThan(r.fps * 1.2);
+    }
+    // In-sample, the committed fit splits exactly the networks Hailo's own
+    // figures show as multi-context (batch 8 well above batch 1).
+    const multi = rep.dataflow!.rows.filter((d) => d.contexts > 1).map((d) => `${d.device}/${d.model}`).sort();
+    expect(multi).toEqual(["hailo8/yolov8m", "hailo8l/resnet50_v1", "hailo8l/yolov8m", "hailo8l/yolov8n", "hailo8l/yolov8s"]);
+  });
+
+  it("Hailo's out-of-sample median error is at most 25%", () => {
+    expect(runBacktest().vendors.Hailo.medianError!).toBeLessThanOrEqual(0.25);
+  });
+
+  it("a slower host link slows only multi-context networks", () => {
+    const dev = HW.find((d) => d.id === "hailo8l")!;
+    const slow = { ...dev, hostLinkGBs: 0.5 };
+    const r18 = ZOO.resnet18(), y8s = ZOO.yolov8s();
+    expect(estimateRoofline(r18, slow).fps).toBeCloseTo(estimateRoofline(r18, dev).fps, 6);
+    expect(estimateRoofline(y8s, slow).fps).toBeLessThan(estimateRoofline(y8s, dev).fps * 0.8);
+  });
+});
+
 describe("calibration anchors", () => {
   it("every anchor on a reference network either reproduces its own measurement or is rejected", () => {
     const outcome: Record<string, string> = {};
@@ -62,7 +95,6 @@ describe("calibration anchors", () => {
     // DRAM-bound ideal: our traffic model ignores GPU caches. Rejected, not faked.
     expect(outcome).toEqual({
       "agx_orin/resnet50": "rejected",
-      "hailo8/resnet50_v1": "reproduced",
       "rk3588/resnet50": "reproduced",
       "rk3588/yolov8s": "reproduced",
     });
