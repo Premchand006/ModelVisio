@@ -32,6 +32,17 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # The back-test (roofline vs public measurements) table on every run, so
+      # a reviewer sees each vendor's error without opening docs/backtest.md.
+      # The schema test for src/data runs in the core tests above.
+      - name: Back-test
+        if: success() || failure()
+        run: pnpm --filter @modelvisio/core backtest
+
+      - name: Back-test table to the job summary
+        if: success() || failure()
+        run: cat docs/backtest.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build web app
         run: pnpm build
 
