@@ -1,5 +1,5 @@
 // Pulsar2 per-layer precision table and the Hailo SNR JSON export.
-// fixtures/pulsar2-precision.log is an excerpt of the build log printed in
+// fixtures/pulsar2-precision.txt is an excerpt of the build log printed in
 // Axera's Pulsar2 docs (user_guides_advanced/advanced_build_guides.md,
 // MobileNetV2, "Quant Precision Table【PerLayer Reference】"), rows verbatim.
 // fixtures/hailo-snr.json is SYNTHETIC: the shape scripts/hailo-noise-export.py
@@ -21,7 +21,7 @@ function model(names: string[]): Model {
 }
 
 describe("Pulsar2 Quant Precision Table importer", () => {
-  const log = fixture("pulsar2-precision.log");
+  const log = fixture("pulsar2-precision.txt");
 
   it("reads every row of the documented build log: output tensor, type, cosine, MSE", () => {
     const r = parsePulsar2Precision(log);

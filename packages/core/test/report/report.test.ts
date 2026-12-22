@@ -21,7 +21,7 @@ describe("decision report", () => {
     const pi = state.rows.find((r) => r.id === "pi5-ai-hat-13")!;
     expect(pi.bom.find((b) => b.part.startsWith("Raspberry Pi 5"))).toMatchObject({ amount: 200, source: "https://www.adafruit.com/product/5813", date: "2026-12-16" });
     expect(state.model).toMatchObject({ name: "yolov8n", input: "1×3×640×640" });
-    expect(state.dataVersion).toBe("2026-12-16");
+    expect(state.dataVersion).toBe("2026-12-23");
   });
 
   it("round-trips through the compressed URL token", async () => {

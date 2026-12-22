@@ -17,7 +17,7 @@ describe("Decide screen", () => {
     expect(html).toContain("Which setup should run this model?");
     expect(html).toContain("Add a price to compare");   // Jetson / Radxa / Coral have unpriced parts
     expect(html).toMatch(/Passes|Unchecked|Fails|Close|Measure/);
-    expect(html).toContain("Data version 2026-12-16");
+    expect(html).toContain("Data version 2026-12-23");
   });
 
   it("shows the vendor's measured number for a recognized network", () => {

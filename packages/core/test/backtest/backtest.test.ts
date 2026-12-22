@@ -9,7 +9,7 @@ import { HW } from "../../src/data/hardware";
 import { calibratedUtil, estimateRoofline, scalePeak } from "../../src/scoring/roofline";
 import { ZOO, type ZooKey } from "../../src/truth/zoo";
 import {
-  fitHailoDataflow,
+  fitHailoDataflow, currentPoints,
   backtestMarkdown, percentile, predictPoint, runBacktest, summarize,
   DEFAULT_U, MAX_U, MIN_U, type PointResult,
 } from "../../src/truth/backtest";
@@ -147,5 +147,14 @@ describe("statistics", () => {
   it("latency measurements convert to FPS", () => {
     const p = predictPoint({ model: "mobilenet_v2", device: "rb6", precision: "int8", runtime: "TFLite", metric: "latency_ms", batch: 1, value: 2 }, "t");
     expect(p.measuredFps).toBe(500);
+  });
+});
+
+describe("superseded measurements", () => {
+  it("only the last point for a measurement counts (corrections and newer releases are appended)", () => {
+    const base = { model: "yolov8n" as const, device: "rk3588", precision: "int8" as const, runtime: "RKNN", metric: "fps" as const, batch: 1 };
+    const file = { source: { name: "t", kind: "measured-vendor" as const, urls: [], checked: "", version: "", setup: "" },
+      points: [{ ...base, value: 50 }, { ...base, model: "yolov8s" as const, value: 20 }, { ...base, value: 60, correctionOf: "k" } as never] };
+    expect(currentPoints(file).map((p) => p.value)).toEqual([20, 60]);
   });
 });
