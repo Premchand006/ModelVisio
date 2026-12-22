@@ -12,8 +12,9 @@ import { COS_OK, SNR_OK_DB, diagnose, parseReport, type CauseCard, type Diagnosi
 const SOURCES = [
   { name: "RKNN-Toolkit2", how: "Run accuracy_analysis; it writes snapshot/error_analysis.txt. Drop that file here." },
   { name: "TensorRT (Polygraphy)", how: "polygraphy run model.onnx --onnxrt --trt --onnx-outputs mark all --trt-outputs mark all --save-results results.json" },
-  { name: "Hailo DFC", how: "From the profiler's analyze-noise results, copy the per-layer SNR as CSV: layer,snr_db (one layer per line)." },
-  { name: "Any tool with per-layer cosine", how: "CSV with a layer column and a cosine column (e.g. a Pulsar2 precision table)." },
+  { name: "Hailo DFC", how: "After hailo analyze-noise, run scripts/hailo-noise-export.py on the HAR and drop the JSON here; or paste the per-layer SNR as CSV: layer,snr_db." },
+  { name: "Axera Pulsar2", how: "Build with \"quant\": {\"precision_analysis\": true}; drop output/quant/debug/precision_analysis_table.txt (or the build log with the Quant Precision Table)." },
+  { name: "Any tool with per-layer cosine", how: "CSV with a layer column and a cosine column." },
 ];
 
 const CONF_COLOR = (t: ThemePalette, c: CauseCard["confidence"]) => (c === "high" ? t.err : c === "medium" ? t.wrn : t.t2);
@@ -70,7 +71,7 @@ export function Diagnose({ model, onShowOnGraph, onSelectLayer }: {
         style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: SP[1], padding: SP[4], border: `1px dashed ${t.bdr2}`, borderRadius: 8, background: t.bg2, cursor: "pointer", fontSize: FS.label, color: t.t2, textAlign: "center" }}>
         <Icon name="upload" size={18} />
         <span style={{ color: t.t0, fontSize: FS.body }}>Drop a report, or choose a file</span>
-        <span>error_analysis.txt · results.json · .csv</span>
+        <span>error_analysis.txt · results.json · precision_analysis_table.txt · .csv</span>
         <input type="file" accept=".txt,.json,.csv,.tsv,.log" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) void readFile(f); }} />
       </label>
 

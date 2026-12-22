@@ -2,7 +2,7 @@
 // vendor tools already produce, map them onto the graph, and name the likely
 // cause. Everything runs locally; report files never leave the browser.
 
-export type ReportSource = "rknn" | "polygraphy" | "snr-csv" | "cosine-csv";
+export type ReportSource = "rknn" | "polygraphy" | "pulsar2" | "hailo-snr" | "snr-csv" | "cosine-csv";
 
 /** One layer (output tensor) as the vendor tool reported it, in network order. */
 export interface LayerMetric {
@@ -18,6 +18,8 @@ export interface LayerMetric {
   euclid?: number;
   /** Signal-to-noise ratio in dB (Hailo analyze-noise). */
   snrDb?: number;
+  /** Mean squared error of float vs converted output (Pulsar2 "MSE"). */
+  mse?: number;
   /** Largest absolute difference (Polygraphy comparison). */
   maxAbsDiff?: number;
   /** The tool reported nan (RKNN: all-zero, constant or very large tensors). */
