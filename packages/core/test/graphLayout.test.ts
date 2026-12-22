@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeGraph, type LayoutOpts } from "../src/components/Graph/dagreLayout";
+import { computeGraph, edgeLabelBox, type LayoutOpts } from "../src/components/Graph/dagreLayout";
 import { demoModel } from "../src/demo/demoModel";
 import type { Model, ModelLayer } from "@modelvisio/parsers";
 
@@ -7,12 +7,12 @@ type Rect = { x1: number; y1: number; x2: number; y2: number };
 const overlap = (a: Rect, b: Rect, tol = 1) =>
   a.x1 < b.x2 - tol && a.x2 > b.x1 + tol && a.y1 < b.y2 - tol && a.y2 > b.y1 + tol;
 
-// Mirrors DAGGraph's rendered label box (width = label.length*5.3 + 8, height 14).
+// DAGGraph draws exactly edgeLabelBox() behind each label.
 function labelRects(lay: ReturnType<typeof computeGraph>): Rect[] {
   return lay.edges.flatMap((e) => {
     if (!e.label || e.lx == null || e.ly == null) return [];
-    const w = e.label.length * 5.3 + 8;
-    return [{ x1: e.lx - w / 2, y1: e.ly - 7, x2: e.lx + w / 2, y2: e.ly + 7 }];
+    const { w, h } = edgeLabelBox(e.label);
+    return [{ x1: e.lx - w / 2, y1: e.ly - h / 2, x2: e.lx + w / 2, y2: e.ly + h / 2 }];
   });
 }
 const nodeRects = (lay: ReturnType<typeof computeGraph>): Rect[] =>

@@ -2,12 +2,12 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "rea
 import type { Model, ModelLayer } from "@modelvisio/parsers";
 import { useT } from "../../theme/ThemeContext";
 import { GC } from "../../theme/theme";
-import { computeGraph, edgePath, type LayoutOpts, type NodeLine } from "./dagreLayout";
+import { computeGraph, edgeLabelBox, edgePath, HEADER, LINE, type LayoutOpts, type NodeLine } from "./dagreLayout";
 import { exportPng, exportSvg } from "./export";
 import { useStreamingSnapshot } from "./useStreamingSnapshot";
 import { textOn } from "./colorBy";
+import { FS } from "../../theme/typography";
 
-const HEADER = 22;
 
 export type DAGGraphHandle = {
   fit: () => void;
@@ -161,14 +161,14 @@ export const DAGGraph = forwardRef<DAGGraphHandle, Props>(function DAGGraph(
           {layout.edges.map((e, i) => {
             const active = selected?.id === e.from || selected?.id === e.to;
             const showLabel = !!e.label && e.lx != null && e.ly != null;
-            const lw = e.label.length * 5.3 + 8; // ≤ the box dagre reserved for it
+            const box = edgeLabelBox(e.label); // the box dagre reserved for it
             return (
               <g key={i}>
                 <path d={edgePath(e.points)} stroke={active ? t.acc : t.bdr2} strokeWidth={active ? 2 : 1.25} markerEnd="url(#emarr)" />
                 {showLabel && (
                   <g>
-                    <rect x={(e.lx as number) - lw / 2} y={(e.ly as number) - 7} width={lw} height={14} rx={3} fill={t.bg} opacity={0.9} />
-                    <text x={e.lx as number} y={e.ly as number} textAnchor="middle" dominantBaseline="central" fontSize={8.5} fill={active ? t.acc : t.t2} fontFamily="'JetBrains Mono',monospace">{e.label}</text>
+                    <rect x={(e.lx as number) - box.w / 2} y={(e.ly as number) - box.h / 2} width={box.w} height={box.h} rx={3} fill={t.bg} opacity={0.9} />
+                    <text x={e.lx as number} y={e.ly as number} textAnchor="middle" dominantBaseline="central" fontSize={FS.label} fill={active ? t.acc : t.t2} fontFamily="'JetBrains Mono',monospace">{e.label}</text>
                   </g>
                 )}
               </g>
@@ -194,10 +194,10 @@ export const DAGGraph = forwardRef<DAGGraphHandle, Props>(function DAGGraph(
             <g key={l.id} data-node transform={`translate(${x},${y})`} style={{ cursor: "pointer" }} filter={sel ? "url(#emsel)" : undefined} onClick={() => onSelect(l)}>
               <rect width={n.w} height={n.h} rx={7} fill={body} stroke={stroke} strokeWidth={sel || matched ? 2 : 1.25} />
               <path d={`M0,7 a7,7 0 0 1 7,-7 h${n.w - 14} a7,7 0 0 1 7,7 v13 h-${n.w} z`} fill={head} />
-              <text x={9} y={15} fontSize={11.5} fontWeight={700} fill={nc ? textOn(nc) : "#fff"} fontFamily="'JetBrains Mono',monospace">{l.op}</text>
+              <text x={9} y={15} fontSize={FS.label} fontWeight={700} fill={nc ? textOn(nc) : "#fff"} fontFamily="'JetBrains Mono',monospace">{l.op}</text>
               {(l.compIssues?.length ?? 0) > 0 && <circle cx={n.w - 9} cy={10} r={3.5} fill={t.err} />}
               {n.lines.map((ln, i) => (
-                <text key={i} x={9} y={HEADER + 14 + i * 15} fontSize={10} fill={lineColor(ln.kind, t)} fontFamily="'JetBrains Mono',monospace">{ln.text}</text>
+                <text key={i} x={9} y={HEADER + 14 + i * LINE} fontSize={FS.label} fill={lineColor(ln.kind, t)} fontFamily="'JetBrains Mono',monospace">{ln.text}</text>
               ))}
               <rect x={0} y={0} width={3} height={n.h} rx={1.5} fill={gc} />
             </g>

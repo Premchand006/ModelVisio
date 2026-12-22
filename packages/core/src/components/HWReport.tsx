@@ -4,6 +4,7 @@ import { useT } from "../theme/ThemeContext";
 import { fmt, fB } from "../utils/format";
 import { HW } from "../data/hardware";
 import { scoreAll, type Profile, type ScoreResult } from "../scoring";
+import { FS } from "../theme/typography";
 
 const PROFILE_LABELS: Record<Profile, string> = { throughput: "Max throughput", power: "Power-constrained", cost: "Cost-sensitive" };
 
@@ -39,26 +40,26 @@ export function HWReport({ model }: { model: Model }) {
 
   return <div style={{ display: "flex", flexDirection: "column", gap: 6, height: "100%" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: t.t0 }}>Hardware: {scored.length} devices</div>
+      <div style={{ fontSize: FS.body, fontWeight: 700, color: t.t0 }}>Hardware: {scored.length} devices</div>
       <button type="button" onClick={() => { navigator.clipboard?.writeText(report); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-        style={{ padding: "3px 10px", borderRadius: 4, border: `1px solid ${t.acc}`, background: t.acc + "18", color: t.acc, fontSize: 10, fontWeight: 600, cursor: "pointer" }}>{copied ? "✓ Copied" : "Export Report"}</button>
+        style={{ padding: "3px 10px", borderRadius: 4, border: `1px solid ${t.acc}`, background: t.acc + "18", color: t.acc, fontSize: FS.label, fontWeight: 600, cursor: "pointer" }}>{copied ? "✓ Copied" : "Export Report"}</button>
     </div>
 
     {/* Why this score: methodology line */}
-    <div style={{ fontSize: 9, color: t.t2, lineHeight: 1.5, background: t.bg2, border: `1px solid ${t.bdr}`, borderRadius: 5, padding: "5px 8px" }}>
+    <div style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.5, background: t.bg2, border: `1px solid ${t.bdr}`, borderRadius: 5, padding: "5px 8px" }}>
       Roofline estimate · workload classified as <b style={{ color: t.t1 }}>{wcLabel}</b> · per-layer min(compute, bandwidth×intensity) with calibrated utilization, memory-fit guard, op-support & efficiency. Scores reflect <b style={{ color: t.t1 }}>this model</b>, not fixed ratings.
     </div>
 
     {/* Profile selector */}
     <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-      <span style={{ fontSize: 9, color: t.t3 }}>Profile:</span>
+      <span style={{ fontSize: FS.label, color: t.t3 }}>Profile:</span>
       {(Object.keys(PROFILE_LABELS) as Profile[]).map((p) => <button key={p} type="button" onClick={() => setProfile(p)}
-        style={{ padding: "2px 7px", borderRadius: 3, border: `1px solid ${profile === p ? t.acc : t.bdr}`, background: profile === p ? t.acc + "18" : "transparent", color: profile === p ? t.acc : t.t2, fontSize: 9, cursor: "pointer" }}>{PROFILE_LABELS[p]}</button>)}
+        style={{ padding: "2px 7px", borderRadius: 3, border: `1px solid ${profile === p ? t.acc : t.bdr}`, background: profile === p ? t.acc + "18" : "transparent", color: profile === p ? t.acc : t.t2, fontSize: FS.label, cursor: "pointer" }}>{PROFILE_LABELS[p]}</button>)}
     </div>
 
     {/* Vendor filter */}
     <div style={{ display: "flex", gap: 3, flexWrap: "wrap" }}>{vendors.map((v) => <button key={v} type="button" onClick={() => setVendor(v)}
-      style={{ padding: "2px 7px", borderRadius: 3, border: `1px solid ${vendor === v ? t.acc : t.bdr}`, background: vendor === v ? t.acc + "18" : "transparent", color: vendor === v ? t.acc : t.t2, fontSize: 9, cursor: "pointer" }}>{v === "all" ? "All" : v}</button>)}</div>
+      style={{ padding: "2px 7px", borderRadius: 3, border: `1px solid ${vendor === v ? t.acc : t.bdr}`, background: vendor === v ? t.acc + "18" : "transparent", color: vendor === v ? t.acc : t.t2, fontSize: FS.label, cursor: "pointer" }}>{v === "all" ? "All" : v}</button>)}</div>
 
     <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
       {scored.map((r) => {
@@ -70,16 +71,16 @@ export function HWReport({ model }: { model: Model }) {
           onClick={() => setOpen(isOpen ? null : hw.id)}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
             <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ fontSize: 11, fontWeight: 600, color: t.t0 }}>{hw.n}</span>
-              <span title={`Data confidence: ${r.confidence}`} style={{ fontSize: 7.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: .4, padding: "1px 4px", borderRadius: 3, color: confColor(r.confidence), border: `1px solid ${confColor(r.confidence)}55` }}>{r.confidence === "high" ? "verified" : r.confidence === "medium" ? "benchmark" : "est."}</span>
+              <span style={{ fontSize: FS.label, fontWeight: 600, color: t.t0 }}>{hw.n}</span>
+              <span title={`Data confidence: ${r.confidence}`} style={{ fontSize: FS.label, fontWeight: 700, textTransform: "uppercase", letterSpacing: .4, padding: "1px 4px", borderRadius: 3, color: confColor(r.confidence), border: `1px solid ${confColor(r.confidence)}55` }}>{r.confidence === "high" ? "verified" : r.confidence === "medium" ? "benchmark" : "est."}</span>
             </span>
-            <span style={{ fontSize: 13, fontWeight: 800, color: bc, fontFamily: "'JetBrains Mono',monospace" }}>{r.overall}</span>
+            <span style={{ fontSize: FS.body, fontWeight: 800, color: bc, fontFamily: "'JetBrains Mono',monospace" }}>{r.overall}</span>
           </div>
 
           {/* Stacked sub-score bar */}
           <StackBar r={r} />
 
-          <div style={{ display: "flex", gap: 8, fontSize: 9, color: t.t2, marginTop: 4, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 8, fontSize: FS.label, color: t.t2, marginTop: 4, flexWrap: "wrap" }}>
             <span style={{ color: t.acc }}>~{fmtFps(r.fps)} FPS</span>
             <span>{r.latencyMs < 1000 ? r.latencyMs.toFixed(1) : Math.round(r.latencyMs)} ms</span>
             <span>{r.fpsPerW.toFixed(1)} FPS/W</span>
@@ -89,7 +90,7 @@ export function HWReport({ model }: { model: Model }) {
             <span style={{ color: r.roofline.bound === "memory" ? t.wrn : t.acc3 }}>{r.roofline.bound}-bound</span>
           </div>
 
-          {topBanner && <div style={{ marginTop: 4, fontSize: 8.5, color: topBanner.level === "error" ? t.err : t.wrn, lineHeight: 1.4 }}>{topBanner.level === "error" ? "⛔ " : "⚠ "}{topBanner.msg}</div>}
+          {topBanner && <div style={{ marginTop: 4, fontSize: FS.label, color: topBanner.level === "error" ? t.err : t.wrn, lineHeight: 1.4 }}>{topBanner.level === "error" ? "⛔ " : "⚠ "}{topBanner.msg}</div>}
 
           {isOpen && <Detail r={r} />}
         </div>;
@@ -117,7 +118,7 @@ function StackBar({ r }: { r: ScoreResult }) {
 function Detail({ r }: { r: ScoreResult }) {
   const t = useT();
   const hw = r.device;
-  const row = (label: string, value: string, color = t.t1) => <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, padding: "1px 0" }}><span style={{ color: t.t3 }}>{label}</span><span style={{ color, fontFamily: "'JetBrains Mono',monospace" }}>{value}</span></div>;
+  const row = (label: string, value: string, color = t.t1) => <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.label, padding: "1px 0" }}><span style={{ color: t.t3 }}>{label}</span><span style={{ color, fontFamily: "'JetBrains Mono',monospace" }}>{value}</span></div>;
   return <div style={{ marginTop: 6, paddingTop: 6, borderTop: `1px solid ${t.bdr}`, display: "flex", flexDirection: "column", gap: 2 }} onClick={(e) => e.stopPropagation()}>
     {row("Latency", `${r.sub.latency}/100 · ${Math.round(r.weights.latency * 100)}% weight`, t.acc)}
     {row("Memory fit", `${r.sub.memory}/100 · ${Math.round(r.weights.memory * 100)}% weight`, t.acc3)}
@@ -140,10 +141,10 @@ function Detail({ r }: { r: ScoreResult }) {
       ? `${Math.round(r.opSupport.coverage * 100)}%${r.opSupport.fallbackOps ? ` · ${r.opSupport.fallbackOps} CPU fallback` : ""}`
       : "Not checked (no op rules)")}
     {r.banners.length > 0 && <div style={{ marginTop: 4, display: "flex", flexDirection: "column", gap: 2 }}>
-      {r.banners.map((b, i) => <div key={i} style={{ fontSize: 8.5, lineHeight: 1.4, color: b.level === "error" ? t.err : b.level === "warn" ? t.wrn : t.t2 }}>• {b.msg}</div>)}
+      {r.banners.map((b, i) => <div key={i} style={{ fontSize: FS.label, lineHeight: 1.4, color: b.level === "error" ? t.err : b.level === "warn" ? t.wrn : t.t2 }}>• {b.msg}</div>)}
     </div>}
-    {hw.notes && <div style={{ marginTop: 4, fontSize: 8.5, color: t.t2, lineHeight: 1.45 }}>{hw.notes}</div>}
-    {hw.src.length > 0 && <div style={{ marginTop: 3, fontSize: 8, color: t.t3, lineHeight: 1.45 }}>Sources: {hw.src.join(" · ")}</div>}
+    {hw.notes && <div style={{ marginTop: 4, fontSize: FS.label, color: t.t2, lineHeight: 1.45 }}>{hw.notes}</div>}
+    {hw.src.length > 0 && <div style={{ marginTop: 3, fontSize: FS.label, color: t.t3, lineHeight: 1.45 }}>Sources: {hw.src.join(" · ")}</div>}
   </div>;
 }
 

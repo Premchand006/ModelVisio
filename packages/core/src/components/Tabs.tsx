@@ -1,4 +1,5 @@
 import { useT } from "../theme/ThemeContext";
+import { FS } from "../theme/typography";
 
 export type Tab = { id: string; label: string; icon?: string };
 
@@ -20,7 +21,7 @@ export function Tabs({
           type="button"
           onClick={() => onChange(tb.id)}
           style={{
-            padding: "5px 11px", borderRadius: 4, border: "none", fontSize: 11.5,
+            padding: "5px 11px", borderRadius: 4, border: "none", fontSize: FS.label,
             fontWeight: active === tb.id ? 600 : 500,
             cursor: "pointer", transition: "all .15s", flexShrink: 0, whiteSpace: "nowrap",
             background: active === tb.id ? t.bg2 : "transparent",

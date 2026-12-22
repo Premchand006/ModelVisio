@@ -6,6 +6,7 @@ import { LayersList } from "./LayersList";
 import { Tree } from "./Tree";
 import { COLOR_MODES, computeNodeColors, viridisGradient, type ColorMode } from "./colorBy";
 import { analyzeQuantization } from "../../quant/sensitivity";
+import { FS } from "../../theme/typography";
 
 type View = "graph" | "layers" | "tree";
 
@@ -42,12 +43,12 @@ export function GraphPanel({
   const btn = (active: boolean) => ({
     padding: "3px 8px", borderRadius: 4, border: `1px solid ${active ? t.acc : t.bdr}`,
     background: active ? t.acc + "1F" : "transparent", color: active ? t.acc : t.t2,
-    fontSize: 11, cursor: "pointer", whiteSpace: "nowrap" as const,
+    fontSize: FS.label, cursor: "pointer", whiteSpace: "nowrap" as const,
   });
   const seg = (active: boolean) => ({
     padding: "3px 10px", borderRadius: 4, border: "none",
     background: active ? t.bg2 : "transparent", color: active ? t.t0 : t.t2,
-    fontSize: 11, fontWeight: 600 as const, cursor: "pointer",
+    fontSize: FS.label, fontWeight: 600 as const, cursor: "pointer",
   });
 
   return (
@@ -65,7 +66,7 @@ export function GraphPanel({
         {isGraph && <>
           <span style={{ width: 1, height: 18, background: t.bdr }} />
           <button type="button" style={btn(false)} title="Zoom out" onClick={() => setZoom((z) => Math.max(0.1, +(z - 0.15).toFixed(2)))}>−</button>
-          <span style={{ fontSize: 11, color: t.t2, width: 38, textAlign: "center", fontFamily: "'JetBrains Mono'" }}>{Math.round(zoom * 100)}%</span>
+          <span style={{ fontSize: FS.label, color: t.t2, width: 42, textAlign: "center", fontFamily: "'JetBrains Mono'" }}>{Math.round(zoom * 100)}%</span>
           <button type="button" style={btn(false)} title="Zoom in" onClick={() => setZoom((z) => Math.min(2, +(z + 0.15).toFixed(2)))}>+</button>
           <button type="button" style={btn(false)} title="Fit to width" onClick={() => graphRef.current?.fit()}>⤢ Fit</button>
           <button type="button" style={btn(false)} title="Actual size" onClick={() => setZoom(1)}>1:1</button>
@@ -82,7 +83,7 @@ export function GraphPanel({
             onChange={(e) => setColor(e.target.value as ColorMode)}
             title="Color nodes by"
             aria-label="Color nodes by"
-            style={{ padding: "3px 6px", borderRadius: 4, border: `1px solid ${color !== "none" ? t.acc : t.bdr}`, background: t.bg, color: color !== "none" ? t.acc : t.t2, fontSize: 11, cursor: "pointer" }}
+            style={{ padding: "3px 6px", borderRadius: 4, border: `1px solid ${color !== "none" ? t.acc : t.bdr}`, background: t.bg, color: color !== "none" ? t.acc : t.t2, fontSize: FS.label, cursor: "pointer" }}
           >
             {COLOR_MODES.filter((m) => m.id !== "accuracy" || accuracy?.size).map((m) => <option key={m.id} value={m.id}>{m.id === "none" ? "Color: None" : `Color: ${m.label}`}</option>)}
           </select>
@@ -95,7 +96,7 @@ export function GraphPanel({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find node…"
-            style={{ width: 160, padding: "4px 9px", borderRadius: 4, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: 11, outline: "none" }}
+            style={{ width: 160, padding: "4px 9px", borderRadius: 4, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: FS.label, outline: "none" }}
           />
         )}
 
@@ -107,7 +108,7 @@ export function GraphPanel({
 
       {/* Color-by legend */}
       {coloring && view !== "tree" && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 10px", borderBottom: `1px solid ${t.bdr}`, background: t.bg1, fontSize: 10, color: t.t2, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 10px", borderBottom: `1px solid ${t.bdr}`, background: t.bg1, fontSize: FS.label, color: t.t2, flexWrap: "wrap" }}>
           <span style={{ fontWeight: 600, color: t.t1 }}>{coloring.legend.label}</span>
           <span style={{ fontFamily: "'JetBrains Mono',monospace" }}>{coloring.legend.min}</span>
           <span aria-hidden style={{ width: 140, height: 8, borderRadius: 4, background: viridisGradient(), border: `1px solid ${t.bdr}` }} />

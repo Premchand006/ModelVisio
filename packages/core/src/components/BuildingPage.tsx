@@ -1,6 +1,7 @@
 import { useT } from "../theme/ThemeContext";
 import type { ThemePalette, ThemeName } from "../theme/theme";
 import logoUrl from "../assets/logo.png";
+import { FLUID, FS } from "../theme/typography";
 
 /**
  * Full-screen "under construction" view shown when the user opens a surface that
@@ -28,12 +29,12 @@ export function BuildingPage({
 
       {/* Top bar, mirrors the app ribbon */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "13px 24px", borderBottom: `1px solid ${t.bdr}`, background: t.bg1, flexShrink: 0 }}>
-        <button type="button" onClick={onBack} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 7, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>← Back</button>
+        <button type="button" onClick={onBack} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 7, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, fontSize: FS.label, fontWeight: 600, cursor: "pointer" }}>← Back</button>
         <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
           <img src={logoUrl} alt="ModelVisio" width={28} height={28} style={{ width: 28, height: 28, borderRadius: 7, objectFit: "cover", flexShrink: 0 }} />
-          <span style={{ fontSize: 15, fontWeight: 800, color: t.t0, fontFamily: "'Space Grotesk'", letterSpacing: -.3, whiteSpace: "nowrap" }}>ModelVisio</span>
+          <span style={{ fontSize: FS.title, fontWeight: 800, color: t.t0, fontFamily: "'Space Grotesk'", letterSpacing: -.3, whiteSpace: "nowrap" }}>ModelVisio</span>
         </div>
-        <button type="button" onClick={onToggleTheme} title="Toggle theme" style={{ width: 32, height: 32, borderRadius: 7, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{theme === "dark" ? "☀" : "☾"}</button>
+        <button type="button" onClick={onToggleTheme} title="Toggle theme" style={{ width: 32, height: 32, borderRadius: 7, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, fontSize: FS.body, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{theme === "dark" ? "☀" : "☾"}</button>
       </div>
 
       {/* Centered content */}
@@ -42,19 +43,19 @@ export function BuildingPage({
           <ArchitectArt t={t} />
         </div>
 
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "5px 13px", borderRadius: 999, border: `1px solid ${t.acc}55`, background: t.acc + "14", color: t.acc, fontSize: 11, fontWeight: 700, letterSpacing: .8, textTransform: "uppercase" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "5px 13px", borderRadius: 999, border: `1px solid ${t.acc}55`, background: t.acc + "14", color: t.acc, fontSize: FS.label, fontWeight: 700, letterSpacing: .8, textTransform: "uppercase" }}>
           <span style={{ width: 7, height: 7, borderRadius: "50%", background: t.acc, animation: "mvFade 1.6s infinite" }} />
           Under construction
         </div>
 
         <div>
-          <div style={{ fontSize: "clamp(34px, 8vw, 56px)", fontWeight: 800, fontFamily: "'Space Grotesk'", letterSpacing: "-0.03em", lineHeight: 1.05, color: t.t0 }}>Building</div>
-          <div style={{ fontSize: "clamp(13px, 3vw, 16px)", color: t.t2, marginTop: 12, maxWidth: 460, lineHeight: 1.6 }}>
+          <div style={{ fontSize: FLUID.splash, fontWeight: 800, fontFamily: "'Space Grotesk'", letterSpacing: "-0.03em", lineHeight: 1.05, color: t.t0 }}>Building</div>
+          <div style={{ fontSize: FLUID.lede, color: t.t2, marginTop: 12, maxWidth: 460, lineHeight: 1.6 }}>
             The <b style={{ color: t.t1 }}>{label}</b> is being built. We're still drafting the blueprints. It'll land here soon.
           </div>
         </div>
 
-        <button type="button" onClick={onBack} style={{ padding: "10px 26px", borderRadius: 8, border: "none", background: t.acc, color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+        <button type="button" onClick={onBack} style={{ padding: "10px 26px", borderRadius: 8, border: "none", background: t.acc, color: "#fff", fontSize: FS.body, fontWeight: 600, cursor: "pointer" }}>
           Back to ModelVisio
         </button>
       </div>

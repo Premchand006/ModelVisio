@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../theme/ThemeContext";
 import { MAC_INSTALL_GUIDE_URL } from "../data/links";
+import { FS } from "../theme/typography";
 
 /** Terminal alternative to "Open Anyway": strips the download quarantine flag. */
 export const MAC_UNQUARANTINE_CMD = "xattr -dr com.apple.quarantine /Applications/ModelVisio.app";
@@ -33,11 +34,11 @@ export function MacInstallHelp({ onDismiss }: { onDismiss?: () => void }) {
   };
 
   return (
-    <div style={{ textAlign: "left", fontSize: 11, lineHeight: 1.55, color: t.t2 }}>
+    <div style={{ textAlign: "left", fontSize: FS.label, lineHeight: 1.55, color: t.t2 }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8, marginBottom: 4 }}>
         <span style={{ fontWeight: 600, color: t.t1 }}>Installing on macOS</span>
         {onDismiss && <button type="button" onClick={onDismiss} aria-label="Dismiss macOS install steps" title="Dismiss"
-          style={{ border: "none", background: "transparent", color: t.t3, fontSize: 11, lineHeight: 1, padding: 2, cursor: "pointer" }}>✕</button>}
+          style={{ border: "none", background: "transparent", color: t.t3, fontSize: FS.label, lineHeight: 1, padding: 2, cursor: "pointer" }}>✕</button>}
       </div>
       <ol style={{ paddingLeft: 16, display: "flex", flexDirection: "column", gap: 2 }}>
         <li>Open the .dmg and drag ModelVisio to Applications.</li>
@@ -46,13 +47,13 @@ export function MacInstallHelp({ onDismiss }: { onDismiss?: () => void }) {
       </ol>
       <div style={{ marginTop: 6, color: t.t3 }}>Or in Terminal:</div>
       <div style={{ marginTop: 3, display: "flex", alignItems: "stretch", border: `1px solid ${t.bdr}`, borderRadius: 6, background: t.bg2, overflow: "hidden" }}>
-        <code ref={codeRef} style={{ flex: 1, minWidth: 0, padding: "5px 8px", fontFamily: "'JetBrains Mono',monospace", fontSize: 10.5, color: t.t1, overflowX: "auto", whiteSpace: "nowrap", userSelect: "all" }}>{MAC_UNQUARANTINE_CMD}</code>
+        <code ref={codeRef} style={{ flex: 1, minWidth: 0, padding: "5px 8px", fontFamily: "'JetBrains Mono',monospace", fontSize: FS.label, color: t.t1, overflowX: "auto", whiteSpace: "nowrap", userSelect: "all" }}>{MAC_UNQUARANTINE_CMD}</code>
         <button type="button" onClick={copy} aria-label="Copy Terminal command"
-          style={{ flexShrink: 0, padding: "0 10px", border: "none", borderLeft: `1px solid ${t.bdr}`, background: "transparent", color: copied ? t.suc : t.t2, fontSize: 10.5, fontWeight: 600, cursor: "pointer" }}>
+          style={{ flexShrink: 0, padding: "0 10px", border: "none", borderLeft: `1px solid ${t.bdr}`, background: "transparent", color: copied ? t.suc : t.t2, fontSize: FS.label, fontWeight: 600, cursor: "pointer" }}>
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <div style={{ marginTop: 5, fontSize: 10, color: t.t3 }}>
+      <div style={{ marginTop: 5, fontSize: FS.label, color: t.t3 }}>
         The app isn't notarized by Apple yet, so Gatekeeper blocks the first launch only.{" "}
         <a href={MAC_INSTALL_GUIDE_URL} target="_blank" rel="noreferrer noopener" style={{ color: t.acc, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap" }}>Full install guide →</a>
       </div>

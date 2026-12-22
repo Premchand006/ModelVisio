@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "../theme/ThemeContext";
 import { Icon, type IconName } from "./Icon";
+import { FS } from "../theme/typography";
 
 export type Command = {
   id: string;
@@ -73,7 +74,7 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
     else if (e.key === "Tab") e.preventDefault(); // the search box is the only stop
   };
 
-  const kbd = { fontFamily: "'JetBrains Mono'", fontSize: 10.5, color: t.t1, border: `1px solid ${t.bdr2}`, borderRadius: 4, padding: "1px 5px" };
+  const kbd = { fontFamily: "'JetBrains Mono'", fontSize: FS.label, color: t.t1, border: `1px solid ${t.bdr2}`, borderRadius: 4, padding: "1px 5px" };
   let lastSection = "";
   return (
     <div onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
@@ -85,28 +86,28 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
           <input ref={inputRef} value={query} onChange={(e) => { setQuery(e.target.value); setSel(0); }}
             placeholder="Search tools, layers, actions…" aria-label="Search tools, layers and actions"
             role="combobox" aria-expanded="true" aria-controls="mv-cmd-list" aria-activedescendant={hits.length ? `mv-cmd-${cur}` : undefined}
-            style={{ flex: 1, minWidth: 0, height: 52, border: "none", outline: "none", background: "transparent", color: t.t0, fontSize: 15, fontFamily: "inherit" }} />
+            style={{ flex: 1, minWidth: 0, height: 52, border: "none", outline: "none", background: "transparent", color: t.t0, fontSize: FS.title, fontFamily: "inherit" }} />
           <span style={kbd}>Esc</span>
         </div>
         <div ref={listRef} id="mv-cmd-list" role="listbox" aria-label="Results" style={{ overflowY: "auto", padding: 6, maxHeight: 420 }}>
-          {hits.length === 0 && <div style={{ padding: 24, textAlign: "center", fontSize: 13, color: t.t2 }}>Nothing matches “{query}”.</div>}
+          {hits.length === 0 && <div style={{ padding: 24, textAlign: "center", fontSize: FS.body, color: t.t2 }}>Nothing matches “{query}”.</div>}
           {hits.map((c, i) => {
             const head = c.section !== lastSection;
             lastSection = c.section;
             const on = i === cur;
             return <div key={c.id}>
-              {head && <div role="presentation" style={{ padding: "10px 10px 4px", fontSize: 10.5, letterSpacing: .6, textTransform: "uppercase", color: t.t2 }}>{c.section}</div>}
+              {head && <div role="presentation" style={{ padding: "10px 10px 4px", fontSize: FS.label, letterSpacing: .6, textTransform: "uppercase", color: t.t2 }}>{c.section}</div>}
               <div id={`mv-cmd-${i}`} data-idx={i} role="option" aria-selected={on}
                 onMouseMove={() => { if (!on) setSel(i); }} onClick={() => run(c)}
-                style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 38, padding: "0 10px", borderRadius: 8, cursor: "pointer", fontSize: 13.5, background: on ? t.acc + "26" : "transparent", color: t.t0 }}>
+                style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 38, padding: "0 10px", borderRadius: 8, cursor: "pointer", fontSize: FS.body, background: on ? t.acc + "26" : "transparent", color: t.t0 }}>
                 <span style={{ color: on ? t.acc : t.t2, display: "flex" }}><Icon name={c.icon} size={15} /></span>
-                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: c.section === "Layers" ? "'JetBrains Mono'" : "inherit", fontSize: c.section === "Layers" ? 12.5 : 13.5 }}>{c.label}</span>
-                {c.hint && <span style={{ fontSize: 11.5, color: t.t2, whiteSpace: "nowrap" }}>{c.hint}</span>}
+                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: c.section === "Layers" ? "'JetBrains Mono'" : "inherit", fontSize: c.section === "Layers" ? FS.label : FS.body }}>{c.label}</span>
+                {c.hint && <span style={{ fontSize: FS.label, color: t.t2, whiteSpace: "nowrap" }}>{c.hint}</span>}
               </div>
             </div>;
           })}
         </div>
-        <div style={{ display: "flex", gap: 16, padding: "9px 16px", borderTop: `1px solid ${t.bdr}`, fontSize: 11.5, color: t.t2 }}>
+        <div style={{ display: "flex", gap: 16, padding: "9px 16px", borderTop: `1px solid ${t.bdr}`, fontSize: FS.label, color: t.t2 }}>
           <span><span style={kbd}>↑↓</span> move</span>
           <span><span style={kbd}>Enter</span> open</span>
           <span><span style={kbd}>Esc</span> close</span>
