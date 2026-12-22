@@ -4,19 +4,26 @@
 // Everything runs locally from the parsed model; nothing is uploaded. The
 // requirement, price overrides and FX rate are remembered in this browser.
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { Model } from "@modelvisio/parsers";
 import { useT } from "../../theme/ThemeContext";
 import type { ThemePalette } from "../../theme/theme";
 import { FS, MIN_TARGET, NUM, SP } from "../../theme/typography";
-import { Icon, type IconName } from "../Icon";
+import { Icon } from "../Icon";
+import { Term } from "../Term";
+import type { GlossaryKey } from "../../glossary";
 import {
-  applyPriceOverrides, breakEven, decide, explainVerdict, findCheapestPaths, perfsForUnits, streamSpecOf, ACCURACY_SOURCE,
+  applyPriceOverrides, explainVerdict, ACCURACY_SOURCE,
   DATA_VERSION, DEFAULT_FX, DEFAULT_REQUIREMENT, GATE_ORDER, UNITS,
-  type Currency, type DeployUnit, type EngineOptions, type FxRates, type PriceOverride,
+  type Currency, type DeployUnit, type EngineOptions, type FxRates, type GateId, type PriceOverride,
   type CheapestPath, type Requirement, type Trace, type UnitPerf, type Verdict,
 } from "../../decision";
+import { INDIA_LANDED } from "../../data/indiaLanded";
 import { GATE_LABEL, GATE_STATUS_LABEL, SOURCE_LABEL, chip, fps, headline, money, num, type Tone } from "./format";
+import { TONE_ICON, toneColor } from "./tone";
+import { CostHeadroomChart } from "./CostHeadroomChart";
+import { useDecideEngine } from "./useEngine";
+import { VERDICT_TOGGLE, verdictListKey } from "./keys";
 import { SAVED_KEYS, isFx, isOverrides, isReq, readSaved } from "../../decision/saved";
 import { badgeMarkdown, badgeSvg, badgeText, honesty } from "../../report/badge";
 import { downloadFile } from "../../utils/download";
@@ -41,13 +48,33 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
 
   const units = useMemo(() => applyPriceOverrides(baseUnits, overrides, today), [baseUnits, overrides, today]);
   const byId = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
-  const stream = useMemo(() => streamSpecOf(req), [req.codec, req.frameMP, req.fpsPerStream]);
-  const perfs = useMemo(() => perfsForUnits(model, units, { stream }), [model, units, stream]);
-  const perfById = useMemo(() => new Map(perfs.map((p) => [p.unitId, p])), [perfs]);
   const opts: EngineOptions = useMemo(() => ({ fx, today }), [fx, today]);
-  const d = useMemo(() => decide(units, perfs, req, opts), [units, perfs, req, opts]);
-  const flips = useMemo(() => breakEven(units, perfs, req, opts), [units, perfs, req, opts]);
-  const paths = useMemo(() => findCheapestPaths(model, units, req, opts, { stream }), [model, units, req, opts, stream]);
+  // Runs in a web worker after the first paint (decision/worker.ts).
+  const { perfs, decision: d, flips, paths, busy } = useDecideEngine(model, units, req, opts);
+  const perfById = useMemo(() => new Map(perfs.map((p) => [p.unitId, p])), [perfs]);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // ↑/↓/Home/End move between setups, Esc closes the open detail (keys.ts).
+  const onListKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const toggles = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>(VERDICT_TOGGLE) ?? []);
+    const target = e.target as HTMLElement;
+    const onToggle = toggles.indexOf(target as HTMLButtonElement);
+    const holder = target.closest<HTMLElement>("[data-verdict]");
+    const id = holder?.dataset.verdict;
+    const index = onToggle >= 0 ? onToggle : toggles.findIndex((b) => b.closest<HTMLElement>("[data-verdict]")?.dataset.verdict === id);
+    if (index < 0) return;
+    // Arrows only move between setups from a setup's own button, not from inputs inside a detail.
+    if (onToggle < 0 && e.key !== "Escape") return;
+    const a = verdictListKey(e.key, index, toggles.length, open === id);
+    if (!a) return;
+    e.preventDefault();
+    if (a.kind === "focus") toggles[a.index]?.focus();
+    else { setOpen(null); toggles[index]?.focus(); }
+  };
+  const select = (unitId: string) => {
+    setOpen(unitId);
+    requestAnimationFrame(() => listRef.current?.querySelector<HTMLButtonElement>(`[data-verdict="${unitId}"] ${VERDICT_TOGGLE}`)?.focus());
+  };
 
   const setPrice = (unitId: string, part: string, amount: number | null) => {
     const rest = overrides.filter((o) => !(o.unitId === unitId && o.part === part));
@@ -62,7 +89,7 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
 
   const reportUrl = async () => `${location.origin}${location.pathname}${REPORT_HASH}${await encodeReport(buildReport(model, d, units, perfs, req, opts, flips, (v) => headline(v, req.currency)))}`;
 
-  const card = (v: Verdict) => (
+  const card = (v: Verdict) => byId.has(v.unitId) && perfById.has(v.unitId) && (
     <VerdictCard key={v.unitId} v={v} unit={byId.get(v.unitId)!} perf={perfById.get(v.unitId)!} req={req} opts={opts}
       pareto={d.pareto.includes(v.unitId) && v.unitId !== d.cheapest} open={open === v.unitId} onToggle={() => setOpen(open === v.unitId ? null : v.unitId)}
       onPrice={setPrice} overrides={overrides} reportUrl={reportUrl} />
@@ -81,15 +108,21 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
 
       <FleetSlider req={req} onChange={setReq} flips={flips} names={byId} />
 
-      <div role="status" style={{ fontSize: FS.label, color: t.t2 }}>{counts || "No setups to compare"}</div>
+      <div role="status" style={{ fontSize: FS.label, color: t.t2 }}>{busy ? "Updating…" : counts || "No setups to compare"}</div>
 
       {paths.paths.length > 0 && <MakeItFit paths={paths.paths.slice(0, 3)} nothingPasses={!d.passing.length} currency={req.currency} />}
 
-      <Group title="Ranked by total cost" hint="Pass every gate you set. Cheapest per site first." t={t}>{d.passing.map(card)}</Group>
-      <Group title="Add a price to compare" hint="These pass the gates, but part of the bill of materials has no verified price." t={t}>{d.unpriced.map(card)}</Group>
-      <Group title="Close" hint="Fail on the pessimistic FPS but pass on the expected one." t={t}>{d.close.map(card)}</Group>
-      <Group title="Measure first" hint="Our estimates for these devices were too far off in the back-test to show." t={t}>{d.noEstimate.map(card)}</Group>
-      <Group title="Ruled out" hint="Grouped by the first gate they fail." t={t}>{failing.map(card)}</Group>
+      <CostHeadroomChart d={d} names={byId} currency={req.currency} years={req.years} onSelect={select} />
+
+      <div ref={listRef} onKeyDown={onListKey} aria-busy={busy}
+        aria-label="Setups. Use the up and down arrow keys to move between setups, Enter to open one, Escape to close it."
+        role="region" style={{ display: "flex", flexDirection: "column", gap: SP[3], opacity: busy ? 0.7 : 1 }}>
+        <Group title="Ranked by total cost" hint="Pass every gate you set. Cheapest per site first." t={t}>{d.passing.map(card)}</Group>
+        <Group title="Add a price to compare" hint="These pass the gates, but part of the bill of materials has no verified price." t={t}>{d.unpriced.map(card)}</Group>
+        <Group title="Close" hint="Fail on the pessimistic FPS but pass on the expected one." t={t}>{d.close.map(card)}</Group>
+        <Group title="Measure first" hint="Our estimates for these devices were too far off in the back-test to show." t={t}>{d.noEstimate.map(card)}</Group>
+        <Group title="Ruled out" hint="Grouped by the first gate they fail." t={t}>{failing.map(card)}</Group>
+      </div>
 
       <ReportActions url={reportUrl} />
 
@@ -102,7 +135,7 @@ export function Decide({ model, units: baseUnits = UNITS, today = todayISO() }: 
 }
 
 function Group({ title, hint, children, t }: { title: string; hint: string; children: ReactNode[]; t: ThemePalette }) {
-  if (!children.length) return null;
+  if (!children.some(Boolean)) return null;
   return (
     <section aria-label={title} style={{ display: "flex", flexDirection: "column", gap: SP[2] }}>
       <div>
@@ -149,6 +182,7 @@ function RequirementPanel({ req, onChange, fx, onFx, editing, onEditing }: {
     req.powerCapW != null ? `≤ ${num(req.powerCapW)} W` : null,
     req.budgetPerSite != null ? `≤ ${money(req.budgetPerSite, req.currency)}` : null,
     `${req.years} yr`, req.currency,
+    req.dutyPct > 0 || req.taxPct > 0 ? `+${num(req.dutyPct, 1)}% duty +${num(req.taxPct, 1)}% tax` : null,
     `${(RESOLUTIONS.find((r) => Math.abs(r.mp - (req.frameMP ?? RESOLUTIONS[1].mp)) < 1e-6)?.label ?? "custom")} ${{ h264: "H.264", h265: "H.265", raw: "raw" }[req.codec ?? "h264"]}`,
   ].filter(Boolean).join(" · ");
   const input: CSSProperties = {
@@ -163,6 +197,7 @@ function RequirementPanel({ req, onChange, fx, onFx, editing, onEditing }: {
         <span style={{ ...NUM, flex: 1, fontSize: FS.label, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{summary}</span>
         <span style={{ fontSize: FS.label, color: t.acc }}>{editing ? "Done" : "Edit"}</span>
       </button>
+      <LandedToggle req={req} onChange={onChange} />
       {editing && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: SP[3], padding: SP[3], borderTop: `1px solid ${t.bdr}` }}>
           {FIELDS.map((f) => {
@@ -218,6 +253,32 @@ function RequirementPanel({ req, onChange, fx, onFx, editing, onEditing }: {
   );
 }
 
+// ── India landed cost (C7) ─────────────────────────────────────────────────────
+
+/** Adds the default Indian import duty + GST to every price; both stay editable under Edit. */
+function LandedToggle({ req, onChange }: { req: Requirement; onChange: (r: Requirement) => void }) {
+  const t = useT();
+  const on = req.dutyPct > 0 || req.taxPct > 0;
+  const L = INDIA_LANDED;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: SP[1], padding: `${SP[2]}px ${SP[3]}px`, borderTop: `1px solid ${t.bdr}`, fontSize: FS.label, color: t.t2, lineHeight: 1.5 }}>
+      <label style={{ display: "inline-flex", alignItems: "center", gap: SP[2], minHeight: MIN_TARGET, color: t.t1, cursor: "pointer" }}>
+        <input type="checkbox" checked={on} style={{ width: 16, height: 16, accentColor: t.acc }}
+          onChange={(e) => onChange(e.target.checked ? { ...req, dutyPct: L.dutyPct, taxPct: L.taxPct } : { ...req, dutyPct: 0, taxPct: 0 })} />
+        India landed cost: add import duty + GST to every price
+      </label>
+      <span>
+        {on
+          ? <>Using <span style={NUM}>{num(req.dutyPct, 1)}%</span> <Term k="duty">duty</Term> and <span style={NUM}>{num(req.taxPct, 1)}%</span> <Term k="tax">GST</Term>. </>
+          : <>Default: <span style={NUM}>{L.dutyPct}%</span> basic customs duty + <span style={NUM}>{L.taxPct}%</span> IGST. </>}
+        {L.note} Rates checked {L.checked}:{" "}
+        {L.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer noopener" style={{ color: t.acc }}>{s.label}</a></span>)}.
+        {" "}Change them under Edit.
+      </span>
+    </div>
+  );
+}
+
 // ── Fleet break-even (C1) ──────────────────────────────────────────────────────
 
 function FleetSlider({ req, onChange, flips, names }: {
@@ -250,8 +311,8 @@ function FleetSlider({ req, onChange, flips, names }: {
 
 // ── Verdict card + detail ──────────────────────────────────────────────────────
 
-const TONE_ICON: Record<Tone, IconName> = { pass: "check", close: "warn", fail: "cross", unchecked: "question" };
-const toneColor = (t: ThemePalette, tone: Tone) => (tone === "pass" ? t.suc : tone === "close" ? t.wrn : tone === "fail" ? t.err : t.t2);
+/** Glossary entry for each gate's label in the detail drawer. */
+const GATE_TERM: Partial<Record<GateId, GlossaryKey>> = { latency: "p95Latency", compile: "opCoverage", throughput: "fps" };
 
 function StatusChip({ tone, label }: { tone: Tone; label: string }) {
   const t = useT();
@@ -267,9 +328,19 @@ function SourceBadge({ source }: { source: Verdict["fps"]["source"] }) {
   const t = useT();
   const measured = source.startsWith("measured");
   const c = measured ? t.acc3 : source === "guess" || source === "none" ? t.t3 : t.t2;
+  const k: GlossaryKey = measured ? "measured" : source === "guess" || source === "none" ? "guess" : "estimated";
   return (
     <span style={{ fontSize: FS.label, color: c, border: `1px solid ${c}55`, borderRadius: 4, padding: "0 6px", whiteSpace: "nowrap" }}>
-      {SOURCE_LABEL[source]}
+      <Term k={k}>{SOURCE_LABEL[source]}</Term>
+    </span>
+  );
+}
+
+function StaleBadge({ date }: { date: string }) {
+  const t = useT();
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: SP[1], color: t.wrn, whiteSpace: "nowrap" }}>
+      <Icon name="warn" size={12} stroke={2.4} /><Term k="stalePrice">Stale</Term>: checked {date}
     </span>
   );
 }
@@ -283,32 +354,36 @@ function VerdictCard({ v, unit, perf, req, opts, pareto, open, onToggle, onPrice
   const costed = Number.isFinite(v.tco.perStreamMonth);
   const sized = Number.isFinite(v.k);
   const detailId = `decide-detail-${unit.id}`;
+  // The toggle button holds status, name and headline; the metric labels sit
+  // beside it (not inside) so their glossary tooltips can take focus.
   return (
-    <article style={{ border: `1px solid ${open ? t.acc + "88" : t.bdr}`, borderRadius: 8, background: t.bg1 }}>
-      <button type="button" aria-expanded={open} aria-controls={detailId} onClick={onToggle}
-        style={{ width: "100%", display: "flex", flexDirection: "column", gap: SP[1], padding: SP[3], border: "none", background: "transparent", color: t.t1, cursor: "pointer", textAlign: "left", minHeight: MIN_TARGET }}>
-        <span style={{ display: "flex", alignItems: "center", gap: SP[2], width: "100%" }}>
-          <StatusChip {...c} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: t.t0, overflow: "hidden", textOverflow: "ellipsis" }}>{unit.name}</span>
-          {costed && <span style={{ textAlign: "right", lineHeight: 1.1 }}>
-            <span style={{ ...NUM, display: "block", fontSize: FS.headline, fontWeight: 600, color: t.t0 }}>{money(v.tco.perStreamMonth, req.currency)}</span>
-            <span style={{ fontSize: FS.label, color: t.t2 }}>per stream / month</span>
-          </span>}
-        </span>
-        <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: SP[2], fontSize: FS.label, color: t.t2 }}>
-          {v.fps.source !== "none" && (v.fps.low === v.fps.high
-            ? <span style={NUM}><b style={{ color: t.t0 }}>{fps(v.fps.mid)}</b> FPS</span>
-            : <span style={NUM}>{fps(v.fps.low)}–<b style={{ color: t.t0 }}>{fps(v.fps.mid)}</b>–{fps(v.fps.high)} FPS</span>)}
-          {perf.host?.bound
-            ? <span style={{ fontSize: FS.label, color: t.wrn, border: `1px solid ${t.wrn}55`, borderRadius: 4, padding: "0 6px", whiteSpace: "nowrap" }} title="The host CPU caps this unit below the accelerator (assumed per-frame costs)">Host-limited</span>
-            : <SourceBadge source={v.fps.source} />}
-          {sized && <span style={NUM}>{v.k} unit{v.k === 1 ? "" : "s"}</span>}
-          {sized && <span style={NUM}>{num(v.headroom, 1)}× headroom</span>}
-          {pareto && <span style={{ color: t.acc }} title="No cheaper setup has as much headroom">More headroom for the money</span>}
-        </span>
-        <span style={{ fontSize: FS.label, color: v.status === "fail" ? t.err : t.t2, lineHeight: 1.45 }}>{headline(v, req.currency)}</span>
-      </button>
-      {open && <div id={detailId}><UnitDetail v={v} unit={unit} perf={perf} req={req} opts={opts} onPrice={onPrice} overrides={overrides} reportUrl={reportUrl} /></div>}
+    <article data-verdict={unit.id} style={{ border: `1px solid ${open ? t.acc + "88" : t.bdr}`, borderRadius: 8, background: t.bg1 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: SP[2] }}>
+        <button type="button" data-verdict-toggle aria-expanded={open} aria-controls={detailId} onClick={onToggle}
+          style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: SP[1], padding: `${SP[3]}px 0 ${SP[1]}px ${SP[3]}px`, border: "none", background: "transparent", color: t.t1, cursor: "pointer", textAlign: "left", minHeight: MIN_TARGET }}>
+          <span style={{ display: "flex", alignItems: "center", gap: SP[2], width: "100%" }}>
+            <StatusChip {...c} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: FS.body, fontWeight: 600, color: t.t0, overflow: "hidden", textOverflow: "ellipsis" }}>{unit.name}</span>
+          </span>
+          <span style={{ fontSize: FS.label, color: v.status === "fail" ? t.err : t.t2, lineHeight: 1.45 }}>{headline(v, req.currency)}</span>
+        </button>
+        {costed && <span style={{ textAlign: "right", lineHeight: 1.1, padding: `${SP[3]}px ${SP[3]}px 0 0` }}>
+          <span style={{ ...NUM, display: "block", fontSize: FS.headline, fontWeight: 600, color: t.t0 }}>{money(v.tco.perStreamMonth, req.currency)}</span>
+          <span style={{ fontSize: FS.label, color: t.t2 }}><Term k="perStreamMonth">per stream / month</Term></span>
+        </span>}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: SP[2], padding: `0 ${SP[3]}px ${SP[3]}px`, fontSize: FS.label, color: t.t2 }}>
+        {v.fps.source !== "none" && (v.fps.low === v.fps.high
+          ? <span style={NUM}><b style={{ color: t.t0 }}>{fps(v.fps.mid)}</b> <Term k="fps">FPS</Term></span>
+          : <span style={NUM}>{fps(v.fps.low)}–<b style={{ color: t.t0 }}>{fps(v.fps.mid)}</b>–{fps(v.fps.high)} <Term k="fpsRange">FPS</Term></span>)}
+        {perf.host?.bound
+          ? <span style={{ fontSize: FS.label, color: t.wrn, border: `1px solid ${t.wrn}55`, borderRadius: 4, padding: "0 6px", whiteSpace: "nowrap" }}><Term k="hostLimited">Host-limited</Term></span>
+          : <SourceBadge source={v.fps.source} />}
+        {sized && <span style={NUM}>{v.k} <Term k="unitsNeeded">unit{v.k === 1 ? "" : "s"}</Term></span>}
+        {sized && <span style={NUM}>{num(v.headroom, 1)}× <Term k="headroom">headroom</Term></span>}
+        {pareto && <span style={{ color: t.acc }}><Term k="pareto">More headroom for the money</Term></span>}
+      </div>
+      {open && <div id={detailId} role="region" aria-label={`${unit.name} details`}><UnitDetail v={v} unit={unit} perf={perf} req={req} opts={opts} onPrice={onPrice} overrides={overrides} reportUrl={reportUrl} /></div>}
     </article>
   );
 }
@@ -338,7 +413,9 @@ function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides, reportUrl }:
                     {g.status !== "off" && <Icon name={TONE_ICON[tone]} size={12} stroke={2.4} />}{GATE_STATUS_LABEL[g.status]}
                   </span>
                 </td>
-                <td style={{ padding: `${SP[1]}px ${SP[2]}px`, color: t.t0, whiteSpace: "nowrap" }}>{GATE_LABEL[g.id]}</td>
+                <td style={{ padding: `${SP[1]}px ${SP[2]}px`, color: t.t0, whiteSpace: "nowrap" }}>
+                  {GATE_TERM[g.id] ? <Term k={GATE_TERM[g.id]!}>{GATE_LABEL[g.id]}</Term> : GATE_LABEL[g.id]}
+                </td>
                 <td style={{ padding: `${SP[1]}px 0`, color: t.t2 }}>{g.note}</td>
               </tr>
             );
@@ -347,11 +424,11 @@ function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides, reportUrl }:
       </table>
 
       {Number.isFinite(v.tco.total) && <>
-        <h4 style={subhead}>Cost per site over {req.years} years</h4>
+        <h4 style={subhead}>Cost per site over {req.years} years (<Term k="tco">TCO</Term>, <Term k="landedCost">landed</Term>)</h4>
         {(["capex", "energy", "integration", "total", "perStreamMonth"] as const).map((k) => <Explain key={k} trace={traces[k]} cur={req.currency} />)}
       </>}
       {Number.isFinite(v.k) && <>
-        <h4 style={subhead}>Sizing</h4>
+        <h4 style={subhead}>Sizing (<Term k="batch1">batch-1</Term>, <Term k="unitsNeeded">units needed</Term>, <Term k="headroom">headroom</Term>)</h4>
         <Explain trace={traces.fpsLow} cur={req.currency} />
         <Explain trace={traces.k} cur={req.currency} />
         <Explain trace={traces.headroom} cur={req.currency} />
@@ -368,7 +445,9 @@ function UnitDetail({ v, unit, perf, req, opts, onPrice, overrides, reportUrl }:
                 {b.price && !mine && <>
                   <span style={NUM}>{money(b.price.amount, b.price.currency)}</span>
                   <a href={b.price.source} target="_blank" rel="noreferrer noopener" style={{ color: t.acc }}>{b.price.kind === "list" ? "list price" : "retail"}</a>
-                  <span style={{ color: v.stalePrices.includes(b.part) ? t.wrn : t.t3, whiteSpace: "nowrap" }}>checked {b.price.date}{v.stalePrices.includes(b.part) ? " (stale)" : ""}</span>
+                  {v.stalePrices.includes(b.part)
+                    ? <StaleBadge date={b.price.date} />
+                    : <span style={{ color: t.t3, whiteSpace: "nowrap" }}>checked {b.price.date}</span>}
                 </>}
                 {(!b.price || mine) && <PriceInput value={mine?.amount} currency={req.currency}
                   onSet={(n) => onPrice(unit.id, b.part, n)} label={`Your price for ${b.part}`} />}
