@@ -51,7 +51,23 @@ export function fpsRange(mid: number, u: number, source: FpsSource): FpsEstimate
 }
 
 /** Engine input for one unit. The unit's first known accelerator sets FPS and memory. */
+/**
+ * Work shared across units and calls: units that use the same accelerator get
+ * the same roofline score, and the model is fingerprinted once. scoreDevice is
+ * a pure function of (model, device) and parsed models are never mutated, so
+ * the memo is keyed by object identity and lives as long as the model does.
+ * Editing the requirement on the Decide screen then re-runs only the gates.
+ */
+interface PerfMemo { scores: Map<DeviceSpec, ReturnType<typeof scoreDevice>>; zooKey?: ReturnType<typeof identifyModel> }
+const MEMO = new WeakMap<Model, PerfMemo>();
+function memoFor(model: Model): PerfMemo {
+  let m = MEMO.get(model);
+  if (!m) { m = { scores: new Map() }; MEMO.set(model, m); }
+  return m;
+}
+
 export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = {}): UnitPerf {
+  const memo = memoFor(model);
   const devices = opts.devices ?? HW;
   const dev = unit.deviceIds.map((id) => devices.find((d) => d.id === id)).find((d) => d != null);
   if (!dev) {
@@ -62,13 +78,15 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
     };
   }
 
-  const s = scoreDevice(model, dev);
+  let s = memo.scores.get(dev);
+  if (!s) { s = scoreDevice(model, dev); memo.scores.set(dev, s); }
   const vendor = (opts.vendors ?? BACKTEST_VENDORS)[dev.v];
   let fps: FpsEstimate;
   let fpsNote: string | undefined;
   let fpsSourceUrl: string | undefined;
   const own = opts.measured?.[unit.id];
-  const zooKey = own || opts.publicMeasurements === false ? null : identifyModel(model);
+  const zooKey = own || opts.publicMeasurements === false ? null
+    : memo.zooKey !== undefined ? memo.zooKey : (memo.zooKey = identifyModel(model));
   const pub = zooKey ? measuredFps(zooKey, dev.id) : null;
   const proxy = unit.proxyDevice;
   if (own) {
