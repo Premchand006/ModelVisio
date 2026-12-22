@@ -1,0 +1,17 @@
+{
+  "tool": "hailo-analyze-noise",
+  "exporter": "scripts/hailo-noise-export.py",
+  "har": "yolov8n_quantized.har",
+  "model": "yolov8n",
+  "dfc_version": "3.30.0",
+  "note": "SYNTHETIC fixture in the exporter's output format; not a real analyze-noise run.",
+  "layers": [
+    { "name": "yolov8n/conv1", "snr_db": 31.2 },
+    { "name": "yolov8n/conv2", "snr_db": 27.9 },
+    { "name": "yolov8n/conv3", "snr_db": 24.4 },
+    { "name": "yolov8n/conv41", "snr_db": 8.6 },
+    { "name": "yolov8n/conv42", "snr_db": 19.0 },
+    { "name": "yolov8n/conv63", "snr_db": 7.9 },
+    { "name": "yolov8n/output_layer1", "snr_db": 16.3 }
+  ]
+}

@@ -112,7 +112,7 @@ export function parseLayerCsv(text: string): DiagnosisReport {
   if (!rows.length) return { source: "cosine-csv", layers: [], meta: {}, warnings: ["Empty file"] };
   const head = split(rows[0]).map((h) => h.toLowerCase());
   const hasHeader = head.some((h) => /snr|cos|name|layer/.test(h));
-  const nameCol = hasHeader ? Math.max(0, head.findIndex((h) => /name|layer|tensor/.test(h))) : 0;
+  const nameCol = hasHeader ? Math.max(0, head.findIndex((h) => /name|layer|tensor|operator|node/.test(h))) : 0;
   let valCol = hasHeader ? head.findIndex((h) => /snr|cos/.test(h)) : 1;
   if (valCol < 0) valCol = nameCol === 0 ? 1 : 0;
   const body = hasHeader ? rows.slice(1) : rows;
@@ -128,10 +128,123 @@ export function parseLayerCsv(text: string): DiagnosisReport {
   return { source: isSnr ? "snr-csv" : "cosine-csv", layers, meta: {}, warnings };
 }
 
+/** Cells of a box-drawn (rich: ┃ │) or markdown (|) table row; edge cells dropped. */
+const tableCells = (line: string): string[] => {
+  const cells = line.split(/[┃│|]/).map((c) => c.trim());
+  if (cells.length && cells[0] === "") cells.shift();
+  if (cells.length && cells[cells.length - 1] === "") cells.pop();
+  return cells;
+};
+const isTableRow = (line: string) => /^[┃│|]/.test(line) && !/^\|?[\s:|-]+\|?$/.test(line);
+const truncated = (s: string) => s.endsWith("…") || s.endsWith("...");
+
+/**
+ * Axera Pulsar2 `pulsar2 build` with "quant": {"precision_analysis": true}
+ * prints "Quant Precision Table【PerLayer Reference】" to the build log
+ * (Pulsar2 docs, user_guides_advanced/advanced_build_guides.md and
+ * appendix/precision_debug_guides.md). It is a rich (box-drawn) table:
+ *   ┃ Operator ┃ Type ┃ Output Tensor ┃ Shape ┃ DType ┃ QDType ┃ Cosin ┃ MSE ┃
+ *   │ Conv_0   │ AxQuantizedConv │ 317 │ (1, 32, 112, 112) │ FP32 │ U8 │ 0.99993 │ 0.00003 │
+ * The guide's rule: output cosine > 98% means quantization is normal.
+ * Columns are found by header name, not position, so older/newer column sets
+ * and markdown copies ("| a | b |") also read. Long names that rich wraps onto
+ * a second line are joined; names it cut with "…" are kept (fuzzy matching).
+ */
+export function parsePulsar2Precision(text: string): DiagnosisReport {
+  const layers: LayerMetric[] = [];
+  const warnings: string[] = [];
+  const meta: Record<string, string> = {};
+  const ver = /pulsar2 version:?\s*(\S+)/i.exec(text);
+  if (ver) meta.toolkit = ver[1];
+  let col: { op: number; type: number; out: number; cos: number; mse: number } | null = null;
+  let pending: string[] | null = null;
+  const flush = () => {
+    if (!pending || !col) return;
+    const c = pending;
+    pending = null;
+    const opName = c[col.op] ?? "";
+    const outName = col.out >= 0 ? c[col.out] ?? "" : "";
+    const name = outName && !truncated(outName) ? outName : opName && !truncated(opName) ? opName : (outName || opName).replace(/(…|\.\.\.)$/, "");
+    if (!name) return;
+    if (truncated(outName || opName) && name === (outName || opName).replace(/(…|\.\.\.)$/, "")) warnings.push(`${name}: name cut short in the log; matched approximately`);
+    const raw = c[col.cos] ?? "";
+    const nan = /\bnan\b/i.test(raw);
+    const cos = num(raw);
+    if (cos == null && !nan) { warnings.push(`Could not read the cosine for ${name}`); return; }
+    const mse = col.mse >= 0 ? num(c[col.mse]) : undefined;
+    const type = col.type >= 0 ? c[col.type] : undefined;
+    layers.push({ name, op: type || undefined, cosine: cos, mse, nan: nan || undefined });
+  };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (/^[┃|]/.test(line) && /cos/i.test(line)) {
+      flush();
+      const head = tableCells(line).map((h) => h.toLowerCase());
+      const find = (re: RegExp) => head.findIndex((h) => re.test(h));
+      const cos = find(/^cos/);
+      if (cos < 0) { col = null; continue; }
+      const op = find(/^(operator|op|layer|node|name)/);
+      col = { op: op < 0 ? 0 : op, type: find(/^type$|op.?type/), out: find(/output/), cos, mse: find(/^mse/) };
+      continue;
+    }
+    if (!col) continue;
+    if (/^[└┗]/.test(line) || (line && !/^[┃│|├┡┢╇┼─━┣]/.test(line))) { flush(); col = null; continue; }
+    if (!isTableRow(line)) { flush(); continue; } // separators: ├──┼──┤, |---|
+    const cells = tableCells(line);
+    if (!(cells[col.cos] ?? "") && pending) {
+      // rich wrapped a long cell onto the next line: join the fragments
+      cells.forEach((v, i) => { if (v && pending) pending[i] = (pending[i] ?? "") + v; });
+      continue;
+    }
+    flush();
+    pending = cells;
+  }
+  flush();
+  if (!layers.length) warnings.push("No per-layer cosine table found (look for 'Quant Precision Table' in the pulsar2 build log)");
+  return { source: "pulsar2", layers, meta, warnings };
+}
+
+/**
+ * Per-layer JSON: {"tool": "...", "layers": [{"name": ..., "snr_db": ...} |
+ * {"name": ..., "cosine": ...}]}. Written by scripts/hailo-noise-export.py from
+ * a Hailo DFC HAR after `hailo analyze-noise` (tool "hailo-analyze-noise"); any
+ * other tool can emit the same shape. "layer"/"snr"/"cos" are accepted too.
+ */
+export function parseLayerJson(text: string): DiagnosisReport {
+  let doc: unknown;
+  try { doc = JSON.parse(text); } catch { return { source: "snr-csv", layers: [], meta: {}, warnings: ["Not valid JSON"] }; }
+  const list = isObj(doc) && Array.isArray(doc.layers) ? doc.layers : Array.isArray(doc) ? doc : undefined;
+  const meta: Record<string, string> = {};
+  if (isObj(doc)) for (const k of ["tool", "dfc_version", "har", "model", "hw_arch"]) if (typeof doc[k] === "string") meta[k] = doc[k] as string;
+  const warnings: string[] = [];
+  if (!list) return { source: "snr-csv", layers: [], meta, warnings: ["No 'layers' array"] };
+  const layers: LayerMetric[] = [];
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" ? num(v) : undefined);
+  list.forEach((e, i) => {
+    if (!isObj(e)) { warnings.push(`Entry ${i}: not an object`); return; }
+    const name = typeof e.name === "string" ? e.name : typeof e.layer === "string" ? e.layer : undefined;
+    const snr = n(e.snr_db ?? e.snrDb ?? e.snr);
+    const cos = n(e.cosine ?? e.cos);
+    const isNan = [e.snr_db, e.snr, e.cosine].some((v) => v === null || (typeof v === "string" && /nan/i.test(v)));
+    if (!name || (snr == null && cos == null && !isNan)) { warnings.push(`Entry ${i}: needs a name and snr_db or cosine`); return; }
+    layers.push({ name, op: typeof e.op === "string" ? e.op : undefined, snrDb: snr, cosine: snr == null ? cos : undefined, nan: isNan && snr == null && cos == null ? true : undefined });
+  });
+  const anySnr = layers.some((l) => l.snrDb != null);
+  const source = anySnr ? (/hailo/i.test(meta.tool ?? "") ? "hailo-snr" : "snr-csv") : "cosine-csv";
+  return { source, layers, meta, warnings };
+}
+
 /** Pick the importer from the content (file name is only a hint). */
 export function parseReport(text: string, fileName = ""): DiagnosisReport {
   const t = text.trimStart();
-  if (t.startsWith("{") || /\.json$/i.test(fileName)) return parsePolygraphyResults(text);
+  if (t.startsWith("{") || t.startsWith("[{") || /\.json$/i.test(fileName)) {
+    try {
+      const doc: unknown = JSON.parse(text);
+      if ((isObj(doc) && Array.isArray(doc.layers)) || (Array.isArray(doc) && isObj(doc[0]) && !Array.isArray(doc[0]))) return parseLayerJson(text);
+    } catch { /* fall through: the Polygraphy importer reports invalid JSON */ }
+    return parsePolygraphyResults(text);
+  }
+  if (/Quant Precision Table/i.test(text) || /^\s*[┃|].*\bcosi/im.test(text)) return parsePulsar2Precision(text);
   if (/^\s*\[[^\]]+\]\s+\S+\s+[-\d.na]/m.test(text)) return parseRknnErrorAnalysis(text);
   return parseLayerCsv(text);
 }
