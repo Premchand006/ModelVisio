@@ -27,7 +27,7 @@ export const TARGETS: Target[] = [
     ultralytics: { format: "rknn", name: "rk3588", quantize: 8, note: "rknn-toolkit2 runs only on Linux x86-64 with Python 3.12 or older; it has no Windows or macOS builds." } },
   { id: "edgetpu", label: "Coral Edge TPU", toolchain: "edgetpu", deviceId: "coral", compatId: "coral_tpu", dynamicShapes: false, int8Only: true, nmsOnDevice: false,
     ultralytics: { format: "edgetpu" } },
-  { id: "openvino", label: "OpenVINO (Intel NPU)", toolchain: "openvino", deviceId: "intel_npu",
+  { id: "openvino", label: "OpenVINO (Intel NPU)", toolchain: "openvino", deviceId: "intel_npu", compatId: "openvino_npu",
     // "Dynamic shapes: CPU Yes, GPU Partial, NPU No" (docs.openvino.ai/2026, supported-devices); preview only on Lunar Lake and newer.
     dynamicShapes: false, int8Only: false,
     ultralytics: { format: "openvino", quantize: 8 } },

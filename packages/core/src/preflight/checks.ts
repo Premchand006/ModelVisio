@@ -2,7 +2,7 @@
 // model, the target and the user's answers; none invents a rule we have no
 // source for (those report "unchecked").
 
-import { normOp, tensorrtUnknownOps } from "@modelvisio/parsers";
+import { OP_TABLES, compatUnknownOps, isOpTableTarget, normOp } from "@modelvisio/parsers";
 import { classifyWorkload } from "../scoring/roofline";
 import { isEnd2End, isUltralytics, metadataImgsz, metadataNames, metadataTask, outputClasses } from "./meta";
 import type { PreflightCheck, PreflightContext } from "./types";
@@ -87,7 +87,7 @@ export function opset({ model, target }: PreflightContext): PreflightCheck {
 export function unsupportedOps({ model, target }: PreflightContext): PreflightCheck {
   const base = { id: "unsupported-ops" as const, title: "Unsupported ops", why: "An unsupported op stops compilation or falls back to the CPU." };
   if (!target.compatId) return { ...base, status: "unchecked", finding: `No operator rules for ${target.label} yet.`, fix: "Run the vendor compiler; it names unsupported ops." };
-  const unknown = target.compatId === "tensorrt" ? tensorrtUnknownOps(model.layers) : [];
+  const unknown = compatUnknownOps(target.compatId, model.layers);
   const hits = model.layers.flatMap((l) => l.compIssues.filter((c) => c.target === target.compatId).map((c) => ({ l, c })));
   const errors = hits.filter((h) => h.c.severity === "error");
   const warns = hits.filter((h) => h.c.severity === "warn");
@@ -98,8 +98,9 @@ export function unsupportedOps({ model, target }: PreflightContext): PreflightCh
   if (warns.length) {
     return { ...base, status: "warn", finding: `${plural(warns.length, "layer")} may run on the CPU or need care: ${warns.slice(0, 4).map(name).join(", ")}${warns.length > 4 ? ", …" : ""}.`, fix: warns[0].c.msg };
   }
-  if (unknown.length) {
-    return { ...base, status: "unchecked", finding: `Not in NVIDIA's TensorRT operator table: ${unknown.slice(0, 6).join(", ")}${unknown.length > 6 ? ", …" : ""}.`, fix: "Export to standard ONNX ops, or build the engine to confirm." };
+  if (unknown.length && isOpTableTarget(target.compatId)) {
+    return { ...base, status: "unchecked", finding: `Not in ${OP_TABLES[target.compatId].table}: ${unknown.slice(0, 6).join(", ")}${unknown.length > 6 ? ", …" : ""}.`,
+      fix: target.compatId === "tensorrt" ? "Export to standard ONNX ops, or build the engine to confirm." : "Run the vendor compiler to confirm; it names unsupported ops." };
   }
   return { ...base, status: "pass", finding: `No op the ${target.label} rules flag.` };
 }

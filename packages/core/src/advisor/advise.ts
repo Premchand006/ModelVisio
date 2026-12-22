@@ -294,6 +294,7 @@ export function advise(model: Model, dev: DeviceSpec, opts: AdviseOptions = {}):
   if (s.statsCoverage < 0.5 && s.weighted > 0) notes.push("Few layers carry weight statistics, so quantization risks are mostly op-type priors (low confidence).");
   if (s.weighted === 0) notes.push("No weighted layers found: quantization advice is based on op types only.");
   if (!dev.compatId) notes.push(`No per-op compatibility data for ${dev.n}: operator coverage is not verified.`);
+  else if (score.opSupport.unknownOps.length) notes.push(`Operator coverage on ${dev.n} is not confirmed for ${score.opSupport.unknownOps.slice(0, 4).join(", ")}${score.opSupport.unknownOps.length > 4 ? ", …" : ""}: run the vendor compiler to check.`);
   notes.push("All figures are analytical roofline and weight-statistics estimates, not on-device measurements.");
 
   // ── Required: format conversion ──

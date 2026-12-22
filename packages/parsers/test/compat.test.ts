@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tensorrtUnknownOps, TENSORRT_OPSET, annotateCompat, layerCompat, normOp, parseOnnx, type ModelLayer } from "../src/index";
+import { compatUnknownOps, OP_TABLES, QNN_HTP_OPSET_MAX, tensorrtUnknownOps, TENSORRT_OPSET, annotateCompat, layerCompat, normOp, parseOnnx, type ModelLayer } from "../src/index";
 import { modelProtoType } from "../src/onnx/proto";
 
 const layer = (op: string, over: Partial<ModelLayer> = {}): ModelLayer => ({
@@ -41,6 +41,50 @@ describe("TensorRT operator table", () => {
   });
 });
 
+describe("QNN HTP operator table", () => {
+  const qnn = (l: ModelLayer) => layerCompat(l).filter((c) => c.target === "qnn_htp");
+  it("flags ops Qualcomm's table gives no HTP implementation, and not the ones it does", () => {
+    for (const op of ["Softplus", "LpPool", "MaxRoiPool", "ReduceProd", "ReduceSumSquare"]) expect(qnn(layer(op))[0]?.severity, op).toBe("error");
+    for (const op of ["Conv", "Concat", "NonMaxSuppression", "TopK", "Resize", "Softmax", "LayerNormalization", "Gelu"]) expect(qnn(layer(op)), op).toEqual([]);
+    // Shape arithmetic is folded by the converter for a static input.
+    expect(qnn(layer("Shape", { dt: "int64" }))).toEqual([]);
+  });
+  it("an op the table does not name, or from a custom domain, is unknown rather than supported", () => {
+    expect(compatUnknownOps("qnn_htp", [layer("Conv"), layer("Softplus"), layer("Input", { group: "input" }), layer("Range", { dt: "int64" })])).toEqual([]);
+    expect(compatUnknownOps("qnn_htp", [layer("HardSigmoid"), layer("Attention", { domain: "com.microsoft" })])).toEqual(["HardSigmoid", "com.microsoft.Attention"]);
+    expect(QNN_HTP_OPSET_MAX).toBe(24);
+    expect(OP_TABLES.qnn_htp.source).toMatch(/^https:\/\/docs\.qualcomm\.com\//);
+  });
+});
+
+describe("OpenVINO NPU (no published operator list)", () => {
+  const ov = (l: ModelLayer) => layerCompat(l).filter((c) => c.target === "openvino_npu");
+  it("warns only on ops whose output size depends on the data", () => {
+    for (const op of ["NonMaxSuppression", "NonZero", "Unique"]) expect(ov(layer(op))[0]?.severity, op).toBe("warn");
+    for (const op of ["Conv", "TopK", "Softplus"]) expect(ov(layer(op)), op).toEqual([]);
+  });
+  it("leaves every other op unchecked", () => {
+    expect(compatUnknownOps("openvino_npu", [layer("Conv"), layer("Relu"), layer("NonZero"), layer("Input", { group: "input" })])).toEqual(["Conv", "Relu"]);
+  });
+});
+
+describe("TFLite delegate operator lists", () => {
+  it("XNNPACK: listed ops are known, others unknown; quantized layers use the shorter quantized list", () => {
+    expect(compatUnknownOps("tflite_xnnpack", [layer("Conv2D"), layer("DepthwiseConv2D"), layer("HardSwish"), layer("Logistic")])).toEqual([]);
+    expect(compatUnknownOps("tflite_xnnpack", [layer("OP_42"), layer("Exp")])).toEqual(["OP_42", "Exp"]);
+    expect(compatUnknownOps("tflite_xnnpack", [layer("HardSwish", { dt: "int8" }), layer("Conv2D", { dt: "int8" })])).toEqual(["HardSwish"]);
+  });
+  it("GPU: listed ops are known, others unknown; neither delegate invents an error", () => {
+    expect(compatUnknownOps("tflite_gpu", [layer("Conv2D"), layer("Exp"), layer("ResizeBilinear")])).toEqual([]);
+    expect(compatUnknownOps("tflite_gpu", [layer("HardSwish"), layer("Tanh")])).toEqual(["HardSwish", "Tanh"]);
+    for (const op of ["HardSwish", "Tanh", "OP_42"]) expect(layerCompat(layer(op)).filter((c) => c.target.startsWith("tflite")), op).toEqual([]);
+  });
+  it("targets without an operator table report no unknown ops", () => {
+    expect(compatUnknownOps("coral_tpu", [layer("MyOp")])).toEqual([]);
+    expect(compatUnknownOps(undefined, [layer("MyOp")])).toEqual([]);
+  });
+});
+
 describe("layerCompat", () => {
   it("passes the ops every NPU here supports", () => {
     for (const op of ["Conv", "Relu", "Add", "MaxPool", "Concat", "Sigmoid", "Mul", "Conv2D", "Convolution"]) {
@@ -55,7 +99,8 @@ describe("layerCompat", () => {
   });
 
   it("flags data-dependent ops for every NPU target", () => {
-    expect(targets(layer("NonMaxSuppression"))).toEqual(["coral_tpu:error", "rk3588:warn", "hailo:error", "kneron_kl720:error"]);
+    // QNN HTP lists NonMaxSuppression as supported; Intel's NPU takes no dynamic shapes.
+    expect(targets(layer("NonMaxSuppression"))).toEqual(["openvino_npu:warn", "coral_tpu:error", "rk3588:warn", "hailo:error", "kneron_kl720:error"]);
   });
 
   it("applies the Edge TPU Softmax limit (1-D, at most 16,000 elements)", () => {
@@ -81,8 +126,8 @@ describe("layerCompat", () => {
   it("flags dynamic input dims beyond the batch", () => {
     const input = (shape: string) => layer("Input", { group: "input", shape, outs: [] });
     expect(layerCompat(input("?×3×640×640"))).toEqual([]);
-    expect(targets(input("1×3×?×?"))).toEqual(["coral_tpu:error", "rk3588:warn", "hailo:error", "kneron_kl720:error"]);
-    expect(targets(layer("Input", { group: "input", attr: { declaredShape: "?×3×?×?" } }))).toHaveLength(4);
+    expect(targets(input("1×3×?×?"))).toEqual(["coral_tpu:error", "rk3588:warn", "hailo:error", "kneron_kl720:error", "openvino_npu:error"]);
+    expect(targets(layer("Input", { group: "input", attr: { declaredShape: "?×3×?×?" } }))).toHaveLength(5);
   });
 
   it("does not report anything for op names it does not recognize", () => {

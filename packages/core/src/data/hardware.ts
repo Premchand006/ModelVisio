@@ -178,7 +178,10 @@ export const HW: DeviceSpec[] = [
     src: ["Qualcomm RB5 datasheet (15 TOPS AI Engine)"],
   },
   {
-    id: "rb6", n: "Qualcomm RB6 (QCS6490)", v: "Qualcomm",
+    // QCS6490's Hexagon NPU (v68) is a QNN HTP target. The RB5 (QRB5165,
+    // Hexagon 698) is left without rules: which QNN backend covers it (HTP or
+    // the older HTA) was not checked.
+    id: "rb6", n: "Qualcomm RB6 (QCS6490)", v: "Qualcomm", compatId: "qnn_htp",
     peak: { int8: 12 },
     ramGB: 12, memType: "LPDDR5", bandwidthGBs: 51, bwConf: "?",
     power: { typ: 12, max: 15 }, priceUSD: 250,
@@ -192,7 +195,7 @@ export const HW: DeviceSpec[] = [
 
   // ── Intel (OpenVINO / DirectML / ONNX RT; retains FP16). ─────────────────────
   {
-    id: "intel_npu", n: "Intel Core Ultra NPU", v: "Intel",
+    id: "intel_npu", n: "Intel Core Ultra NPU", v: "Intel", compatId: "openvino_npu",
     peak: { int8: 11, fp16: 5.7 },
     ramGB: 32, memType: "LPDDR5X", bandwidthGBs: 120, bwConf: "B",
     power: { typ: 20, max: 30 }, priceUSD: 400,

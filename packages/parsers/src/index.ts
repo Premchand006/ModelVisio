@@ -10,7 +10,12 @@ export { parseModel, detectFormat, FORMAT_SUPPORT, type FormatInfo, type ParserS
 export { companionNames, findCompanion, pickPrimary, type Companions } from "./companions";
 
 // Rule-based per-op compatibility notes (parseModel applies these already).
-export { TENSORRT_OPSET, TENSORRT_SOURCE, TENSORRT_VERSION, annotateCompat, layerCompat, tensorrtUnknownOps, normOp, COMPAT_TARGETS, COMPAT_RULE_OPS, type CompatTarget } from "./compat";
+export {
+  TENSORRT_OPSET, TENSORRT_SOURCE, TENSORRT_VERSION, QNN_HTP_OPSET_MAX, QNN_HTP_SOURCE, QNN_HTP_VERSION,
+  OPENVINO_NPU_SOURCE, OPENVINO_NPU_VERSION, TFLITE_XNNPACK_SOURCE, TFLITE_XNNPACK_VERSION, TFLITE_GPU_SOURCE, TFLITE_GPU_VERSION,
+  OP_TABLES, isOpTableTarget, annotateCompat, layerCompat, compatUnknownOps, tensorrtUnknownOps, normOp,
+  COMPAT_TARGETS, COMPAT_RULE_OPS, type CompatTarget, type OpTableTarget,
+} from "./compat";
 
 // Individual parsers (also usable directly / in tests).
 export { parseOnnx, type ParseOptions } from "./onnx/parse";
