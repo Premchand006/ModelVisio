@@ -9,6 +9,7 @@ import {
   registerModel, searchModels, serializeRegistry, sharedRegistryStore, updateModelEntry, nextVersion,
   type Delta, type ModelEntry, type ModelVersion, type RegistryStore,
 } from "../registry";
+import { FS } from "../theme/typography";
 
 const stripExt = (n: string) => n.replace(/\.[^.\\/]+$/, "");
 const pct = (p: number | null) => (p == null ? "" : ` (${p >= 0 ? "+" : ""}${p.toFixed(1)}%)`);
@@ -175,10 +176,10 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
 
   // ── styles ────────────────────────────────────────────────────────────────
   const card: CSSProperties = { background: t.bg2, border: `1px solid ${t.bdr}`, borderRadius: 6, padding: 10 };
-  const input: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "4px 6px", borderRadius: 4, border: `1px solid ${t.bdr}`, background: t.bg1, color: t.t0, fontSize: 11 };
-  const btn = (c: string, solid = false): CSSProperties => ({ padding: "4px 10px", borderRadius: 4, border: `1px solid ${c}`, background: solid ? c + "22" : "transparent", color: c, fontSize: 10.5, fontWeight: 600, cursor: busy ? "wait" : "pointer" });
-  const label: CSSProperties = { fontSize: 9.5, color: t.t3, marginBottom: 2, display: "block" };
-  const h: CSSProperties = { fontSize: 11.5, fontWeight: 700, color: t.t0, marginBottom: 6 };
+  const input: CSSProperties = { width: "100%", boxSizing: "border-box", padding: "4px 6px", borderRadius: 4, border: `1px solid ${t.bdr}`, background: t.bg1, color: t.t0, fontSize: FS.label };
+  const btn = (c: string, solid = false): CSSProperties => ({ padding: "4px 10px", borderRadius: 4, border: `1px solid ${c}`, background: solid ? c + "22" : "transparent", color: c, fontSize: FS.label, fontWeight: 600, cursor: busy ? "wait" : "pointer" });
+  const label: CSSProperties = { fontSize: FS.label, color: t.t3, marginBottom: 2, display: "block" };
+  const h: CSSProperties = { fontSize: FS.label, fontWeight: 700, color: t.t0, marginBottom: 6 };
   const mono: CSSProperties = { fontFamily: "'JetBrains Mono',monospace" };
   const deltaColor = (d: Delta, upIsBad = true) => (d.delta === 0 ? t.t2 : (d.delta > 0) === upIsBad ? t.wrn : t.suc);
 
@@ -193,7 +194,7 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
 
   return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: t.t0 }}>Model Registry</div>
+      <div style={{ fontSize: FS.body, fontWeight: 700, color: t.t0 }}>Model Registry</div>
       <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
         {store && <Badge c={store.persistent ? t.acc3 : t.wrn}>{store.persistent ? "saved locally" : "memory only"}</Badge>}
         <button type="button" style={btn(t.acc)} onClick={onExport} disabled={!store || busy}>Export JSON</button>
@@ -203,16 +204,16 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
       </div>
     </div>
 
-    {store && !store.persistent && <div style={{ fontSize: 9.5, color: t.wrn, lineHeight: 1.5 }}>
+    {store && !store.persistent && <div style={{ fontSize: FS.label, color: t.wrn, lineHeight: 1.5 }}>
       Browser storage isn't available here, so the registry lasts until this page closes. Use Export JSON to keep it.
     </div>}
-    {msg && <div style={{ fontSize: 10.5, color: msg.kind === "err" ? t.err : msg.kind === "ok" ? t.suc : t.t1, background: (msg.kind === "err" ? t.err : t.acc) + "10", borderRadius: 4, padding: "5px 8px" }}>{msg.text}</div>}
+    {msg && <div style={{ fontSize: FS.label, color: msg.kind === "err" ? t.err : msg.kind === "ok" ? t.suc : t.t1, background: (msg.kind === "err" ? t.err : t.acc) + "10", borderRadius: 4, padding: "5px 8px" }}>{msg.text}</div>}
 
     {/* Register current model */}
     <div style={card}>
       <div style={h}>Register current model</div>
-      {!model ? <div style={{ fontSize: 10.5, color: t.t3 }}>Load a model to register it.</div> : <>
-        <div style={{ fontSize: 10, color: t.t2, marginBottom: 8, ...mono }}>{model.name} · {model.format} · {fB(modelBytes?.byteLength ?? model.sizeBytes)}{!modelBytes && " · no file bytes (hash unavailable)"}</div>
+      {!model ? <div style={{ fontSize: FS.label, color: t.t3 }}>Load a model to register it.</div> : <>
+        <div style={{ fontSize: FS.label, color: t.t2, marginBottom: 8, ...mono }}>{model.name} · {model.format} · {fB(modelBytes?.byteLength ?? model.sizeBytes)}{!modelBytes && " · no file bytes (hash unavailable)"}</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
           <div>
             <span style={label}>Add to</span>
@@ -229,7 +230,7 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
           <div style={{ gridColumn: "1 / -1" }}><span style={label}>Notes</span><input style={input} value={regNotes} placeholder="What changed in this version" onChange={(e) => setRegNotes(e.target.value)} /></div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, gap: 8 }}>
-          <label style={{ fontSize: 10, color: modelBytes ? t.t2 : t.t3, display: "flex", gap: 4, alignItems: "center" }} title="Keeps a copy of the model file in browser storage. Off by default: only the analysis is saved.">
+          <label style={{ fontSize: FS.label, color: modelBytes ? t.t2 : t.t3, display: "flex", gap: 4, alignItems: "center" }} title="Keeps a copy of the model file in browser storage. Off by default: only the analysis is saved.">
             <input type="checkbox" checked={storeFile} disabled={!modelBytes} onChange={(e) => setStoreFile(e.target.checked)} />
             Also store the file{modelBytes ? ` (${fB(modelBytes.byteLength)})` : ""}
           </label>
@@ -244,14 +245,14 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
       <input style={{ ...input, marginBottom: 6 }} value={query} placeholder="Search name, description, tag" onChange={(e) => setQuery(e.target.value)} />
       {tags.length > 0 && <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
         {tags.map((tg) => <button key={tg} type="button" onClick={() => setTagFilter(tagFilter === tg ? null : tg)}
-          style={{ padding: "1px 7px", borderRadius: 10, fontSize: 9.5, cursor: "pointer", border: `1px solid ${tagFilter === tg ? t.acc : t.bdr}`, background: tagFilter === tg ? t.acc + "18" : "transparent", color: tagFilter === tg ? t.acc : t.t2 }}>#{tg}</button>)}
+          style={{ padding: "1px 7px", borderRadius: 10, fontSize: FS.label, cursor: "pointer", border: `1px solid ${tagFilter === tg ? t.acc : t.bdr}`, background: tagFilter === tg ? t.acc + "18" : "transparent", color: tagFilter === tg ? t.acc : t.t2 }}>#{tg}</button>)}
       </div>}
-      {models.length === 0 && <div style={{ fontSize: 10.5, color: t.t3 }}>No models yet. Register the loaded model or import a registry JSON.</div>}
+      {models.length === 0 && <div style={{ fontSize: FS.label, color: t.t3 }}>No models yet. Register the loaded model or import a registry JSON.</div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
         {shown.map((m) => <button key={m.id} type="button" onClick={() => void selectModel(m.id)}
           style={{ textAlign: "left", padding: "5px 8px", borderRadius: 4, cursor: "pointer", border: `1px solid ${m.id === selId ? t.acc : "transparent"}`, background: m.id === selId ? t.acc + "12" : t.bg1, color: t.t0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 600 }}><span>{m.name}</span><span style={{ color: t.t3, fontWeight: 400, fontSize: 10 }}>{m.count} version{m.count === 1 ? "" : "s"}</span></div>
-          {m.tags.length > 0 && <div style={{ fontSize: 9.5, color: t.t3 }}>{m.tags.map((x) => "#" + x).join(" ")}</div>}
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.label, fontWeight: 600 }}><span>{m.name}</span><span style={{ color: t.t3, fontWeight: 400, fontSize: FS.label }}>{m.count} version{m.count === 1 ? "" : "s"}</span></div>
+          {m.tags.length > 0 && <div style={{ fontSize: FS.label, color: t.t3 }}>{m.tags.map((x) => "#" + x).join(" ")}</div>}
         </button>)}
       </div>
     </div>
@@ -266,22 +267,22 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
         <input style={input} value={tagEdit} placeholder="tags" onChange={(e) => setTagEdit(e.target.value)} />
         <button type="button" style={btn(t.acc)} onClick={onSaveTags} disabled={busy}>Save tags</button>
       </div>
-      <div style={{ fontSize: 9.5, color: t.t3, marginBottom: 6 }}>Tick two versions to compare them.</div>
+      <div style={{ fontSize: FS.label, color: t.t3, marginBottom: 6 }}>Tick two versions to compare them.</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 0, borderLeft: `2px solid ${t.bdr2}`, marginLeft: 5 }}>
         {[...versions].reverse().map((v) => <div key={v.id} style={{ position: "relative", padding: "4px 0 8px 12px" }}>
           <span style={{ position: "absolute", left: -6, top: 7, width: 10, height: 10, borderRadius: 5, background: pair.includes(v.id) ? t.acc : t.bg3, border: `1px solid ${t.bdr2}` }} />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-            <label style={{ display: "flex", gap: 5, alignItems: "center", fontSize: 11.5, fontWeight: 700, color: t.t0, cursor: "pointer" }}>
+            <label style={{ display: "flex", gap: 5, alignItems: "center", fontSize: FS.label, fontWeight: 700, color: t.t0, cursor: "pointer" }}>
               <input type="checkbox" checked={pair.includes(v.id)} onChange={() => togglePair(v.id)} />{v.version}
             </label>
-            <span style={{ fontSize: 9.5, color: t.t3 }}>{when(v.createdAt)}</span>
+            <span style={{ fontSize: FS.label, color: t.t3 }}>{when(v.createdAt)}</span>
           </div>
-          <div style={{ fontSize: 10, color: t.t2, ...mono }}>{v.fileName} · {v.format} · {fB(v.sizeBytes)} · {fmt(v.stats.params)} params · {fmt(v.stats.flops)} FLOPs</div>
-          <div style={{ fontSize: 9.5, color: t.t3, ...mono }}>{v.sha256 ? `sha256 ${v.sha256.slice(0, 12)}…` : "no hash"}{v.compat.some((c) => c.errors) ? ` · compat errors: ${v.compat.filter((c) => c.errors).map((c) => c.label).join(", ")}` : ""}</div>
-          {v.notes && <div style={{ fontSize: 10, color: t.t1, marginTop: 2 }}>{v.notes}</div>}
+          <div style={{ fontSize: FS.label, color: t.t2, ...mono }}>{v.fileName} · {v.format} · {fB(v.sizeBytes)} · {fmt(v.stats.params)} params · {fmt(v.stats.flops)} FLOPs</div>
+          <div style={{ fontSize: FS.label, color: t.t3, ...mono }}>{v.sha256 ? `sha256 ${v.sha256.slice(0, 12)}…` : "no hash"}{v.compat.some((c) => c.errors) ? ` · compat errors: ${v.compat.filter((c) => c.errors).map((c) => c.label).join(", ")}` : ""}</div>
+          {v.notes && <div style={{ fontSize: FS.label, color: t.t1, marginTop: 2 }}>{v.notes}</div>}
           <div style={{ display: "flex", gap: 8, marginTop: 3 }}>
-            {v.fileStored && <button type="button" onClick={() => void onDownloadFile(v)} style={{ ...btn(t.acc), padding: "1px 6px", fontSize: 9.5 }}>Download file</button>}
-            <button type="button" onClick={() => void onDeleteVersion(v)} style={{ ...btn(t.t3), padding: "1px 6px", fontSize: 9.5, border: "none" }}>Delete</button>
+            {v.fileStored && <button type="button" onClick={() => void onDownloadFile(v)} style={{ ...btn(t.acc), padding: "1px 6px", fontSize: FS.label }}>Download file</button>}
+            <button type="button" onClick={() => void onDeleteVersion(v)} style={{ ...btn(t.t3), padding: "1px 6px", fontSize: FS.label, border: "none" }}>Delete</button>
           </div>
         </div>)}
       </div>
@@ -292,12 +293,12 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
       <div style={h}>Diff {vA.version} → {vB.version}{diff.identical && <span style={{ color: t.t3, fontWeight: 400 }}> · identical bytes</span>}</div>
       {diff.regressions.length > 0
         ? <div style={{ background: t.err + "12", border: `1px solid ${t.err}40`, borderRadius: 5, padding: "6px 8px", marginBottom: 8 }}>
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: t.err, marginBottom: 2 }}>{diff.regressions.length} regression{diff.regressions.length > 1 ? "s" : ""}</div>
-          {diff.regressions.map((r, i) => <div key={i} style={{ fontSize: 10, color: r.severity === "error" ? t.err : t.wrn }}>{r.msg}</div>)}
+          <div style={{ fontSize: FS.label, fontWeight: 700, color: t.err, marginBottom: 2 }}>{diff.regressions.length} regression{diff.regressions.length > 1 ? "s" : ""}</div>
+          {diff.regressions.map((r, i) => <div key={i} style={{ fontSize: FS.label, color: r.severity === "error" ? t.err : t.wrn }}>{r.msg}</div>)}
         </div>
-        : <div style={{ fontSize: 10.5, color: t.suc, marginBottom: 8 }}>No regressions.</div>}
+        : <div style={{ fontSize: FS.label, color: t.suc, marginBottom: 8 }}>No regressions.</div>}
 
-      <table style={{ width: "100%", fontSize: 10, borderCollapse: "collapse", marginBottom: 8 }}>
+      <table style={{ width: "100%", fontSize: FS.label, borderCollapse: "collapse", marginBottom: 8 }}>
         <thead><tr style={{ color: t.t3, textAlign: "left" }}><th style={{ padding: "2px 4px" }} /><th style={{ padding: "2px 4px" }}>{vA.version}</th><th style={{ padding: "2px 4px" }}>{vB.version}</th><th style={{ padding: "2px 4px" }}>Δ</th></tr></thead>
         <tbody>
           {deltaRow("Params", diff.stats.params, fmt)}
@@ -308,18 +309,18 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
         </tbody>
       </table>
 
-      <div style={{ fontSize: 10.5, fontWeight: 600, color: t.t1, marginBottom: 3 }}>
+      <div style={{ fontSize: FS.label, fontWeight: 600, color: t.t1, marginBottom: 3 }}>
         Layers: <span style={{ color: t.suc }}>+{diff.layers.added.length}</span> · <span style={{ color: t.err }}>-{diff.layers.removed.length}</span> · <span style={{ color: t.wrn }}>~{diff.layers.changed.length}</span> · {diff.layers.unchanged} unchanged
       </div>
-      <div style={{ maxHeight: 140, overflow: "auto", fontSize: 9.5, ...mono, marginBottom: 8 }}>
+      <div style={{ maxHeight: 140, overflow: "auto", fontSize: FS.label, ...mono, marginBottom: 8 }}>
         {diff.layers.added.slice(0, 50).map((l, i) => <div key={"a" + i} style={{ color: t.suc }}>+ {l.name} ({l.op}) {l.shape}</div>)}
         {diff.layers.removed.slice(0, 50).map((l, i) => <div key={"r" + i} style={{ color: t.err }}>- {l.name} ({l.op}) {l.shape}</div>)}
         {diff.layers.changed.slice(0, 50).map((c, i) => <div key={"c" + i} style={{ color: t.wrn }}>~ {c.name} ({c.op}): {c.fields.map((f) => f === "shape" ? `shape ${c.before.shape} → ${c.after.shape}` : `${f} ${fmt(c.before[f])} → ${fmt(c.after[f])}`).join(", ")}</div>)}
         {diff.layers.added.length + diff.layers.removed.length + diff.layers.changed.length > 150 && <div style={{ color: t.t3 }}>… list truncated</div>}
       </div>
 
-      <div style={{ fontSize: 10.5, fontWeight: 600, color: t.t1, marginBottom: 3 }}>Compiler compatibility</div>
-      <table style={{ width: "100%", fontSize: 10, borderCollapse: "collapse", marginBottom: 8 }}>
+      <div style={{ fontSize: FS.label, fontWeight: 600, color: t.t1, marginBottom: 3 }}>Compiler compatibility</div>
+      <table style={{ width: "100%", fontSize: FS.label, borderCollapse: "collapse", marginBottom: 8 }}>
         <tbody>{diff.compat.map((c) => {
           const col = c.status === "regression" ? t.err : c.status === "improvement" ? t.suc : t.t2;
           return <tr key={c.target} style={{ background: c.status === "regression" ? t.err + "10" : "transparent" }}>
@@ -331,8 +332,8 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
         })}</tbody>
       </table>
 
-      <div style={{ fontSize: 10.5, fontWeight: 600, color: t.t1, marginBottom: 3 }}>Estimated latency</div>
-      <table style={{ width: "100%", fontSize: 10, borderCollapse: "collapse" }}>
+      <div style={{ fontSize: FS.label, fontWeight: 600, color: t.t1, marginBottom: 3 }}>Estimated latency</div>
+      <table style={{ width: "100%", fontSize: FS.label, borderCollapse: "collapse" }}>
         <tbody>{diff.latency.map((l) => <tr key={l.deviceId} style={{ background: l.status === "regression" || (l.fitsBefore && !l.fitsAfter) ? t.err + "10" : "transparent" }}>
           <td style={{ padding: "2px 4px", color: t.t1 }}>{l.deviceName}</td>
           <td style={{ padding: "2px 4px", ...mono, color: t.t2 }}>{l.beforeMs.toFixed(2)} ms</td>
@@ -340,7 +341,7 @@ export function ModelRegistry({ model, modelBytes, store: storeProp }: {
           <td style={{ padding: "2px 4px", ...mono, color: l.status === "regression" ? t.err : l.status === "improvement" ? t.suc : t.t2 }}>{pct(l.pct).trim() || "="}</td>
         </tr>)}</tbody>
       </table>
-      <div style={{ fontSize: 9, color: t.t3, marginTop: 4 }}>Latency is the roofline estimate, not a measurement.</div>
+      <div style={{ fontSize: FS.label, color: t.t3, marginTop: 4 }}>Latency is the roofline estimate, not a measurement.</div>
     </div>}
   </div>;
 }

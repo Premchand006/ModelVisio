@@ -66,7 +66,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 tr:last-child td{border-bottom:none}
 code{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--bg2);border:1px solid var(--bdr);border-radius:5px;padding:1px 5px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
-.tag{display:inline-block;font-size:11.5px;font-weight:600;border-radius:5px;padding:1px 7px;border:1px solid var(--bdr)}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 7px;border:1px solid var(--bdr)}
 .err{color:var(--err)}.wrn{color:var(--wrn)}.ok{color:var(--ok)}
 footer{border-top:1px solid var(--bdr);padding:22px 0;font-size:13px;color:var(--t2)}
 footer .in{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}

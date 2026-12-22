@@ -10,6 +10,7 @@ import { classifyWorkload } from "../scoring";
 import { loadSavedDecision } from "../decision/saved";
 import { buildContext, groundingFor, unverifiedFigures } from "../copilot/tools";
 import { isDesktop, getAiProvider, setAiProvider, getUserApiKey, setUserApiKey, type AiProvider } from "../utils/apiKey";
+import { FS } from "../theme/typography";
 
 type UiMsg = { role: "user" | "assistant"; content: string; sources?: Source[]; unread?: ScrapeFailure[]; unverified?: string[] };
 
@@ -123,46 +124,46 @@ export function Chat({ model, sel }: { model: Model | null; sel: ModelLayer | nu
   };
 
   return <div style={{ display: "flex", flexDirection: "column", height: "100%", background: t.bg, borderRadius: 6, border: `1px solid ${t.bdr}`, overflow: "hidden" }}>
-    <div style={{ padding: "6px 10px", borderBottom: `1px solid ${t.bdr}`, fontSize: 11, fontWeight: 600, color: t.t0, display: "flex", alignItems: "center", gap: 5 }}>
+    <div style={{ padding: "6px 10px", borderBottom: `1px solid ${t.bdr}`, fontSize: FS.label, fontWeight: 600, color: t.t0, display: "flex", alignItems: "center", gap: 5 }}>
       <span style={{ width: 6, height: 6, borderRadius: "50%", background: t.suc, display: "inline-block" }} />AI Copilot
-      <span style={{ marginLeft: "auto", fontSize: 8, color: t.t3, fontWeight: 400 }}>edge-ML expert · cites sources</span>
-      {desktop && <button type="button" onClick={openKeyPanel} title={hasKey ? `${P.name} API key set. Click to change` : `Set your ${P.name} API key`} style={{ marginLeft: 4, padding: "2px 6px", borderRadius: 5, border: `1px solid ${hasKey ? t.bdr : t.acc}`, background: "transparent", color: hasKey ? t.t2 : t.acc, fontSize: 9, fontWeight: 600, cursor: "pointer" }}>🔑{hasKey ? "" : " Set key"}</button>}
+      <span style={{ marginLeft: "auto", fontSize: FS.label, color: t.t3, fontWeight: 400 }}>edge-ML expert · cites sources</span>
+      {desktop && <button type="button" onClick={openKeyPanel} title={hasKey ? `${P.name} API key set. Click to change` : `Set your ${P.name} API key`} style={{ marginLeft: 4, padding: "2px 6px", borderRadius: 5, border: `1px solid ${hasKey ? t.bdr : t.acc}`, background: "transparent", color: hasKey ? t.t2 : t.acc, fontSize: FS.label, fontWeight: 600, cursor: "pointer" }}>🔑{hasKey ? "" : " Set key"}</button>}
     </div>
     {desktop && showKey && <div style={{ padding: 8, borderBottom: `1px solid ${t.bdr}`, background: t.bg1, display: "flex", flexDirection: "column", gap: 6 }}>
       <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-        <span style={{ fontSize: 9, color: t.t3 }}>Provider</span>
-        {(["gemini", "grok"] as const).map((p) => <button key={p} type="button" onClick={() => pickProvider(p)} aria-pressed={prov === p} style={{ padding: "2px 8px", borderRadius: 5, border: `1px solid ${prov === p ? t.acc : t.bdr}`, background: prov === p ? t.acc : "transparent", color: prov === p ? "#fff" : t.t2, fontSize: 9, fontWeight: 600, cursor: "pointer" }}>{PROVIDERS[p].name}</button>)}
+        <span style={{ fontSize: FS.label, color: t.t3 }}>Provider</span>
+        {(["gemini", "grok"] as const).map((p) => <button key={p} type="button" onClick={() => pickProvider(p)} aria-pressed={prov === p} style={{ padding: "2px 8px", borderRadius: 5, border: `1px solid ${prov === p ? t.acc : t.bdr}`, background: prov === p ? t.acc : "transparent", color: prov === p ? "#fff" : t.t2, fontSize: FS.label, fontWeight: 600, cursor: "pointer" }}>{PROVIDERS[p].name}</button>)}
       </div>
-      <div style={{ fontSize: 9, color: t.t2, lineHeight: 1.5 }}>Paste your own <b>{P.name} API key</b>. It is stored only on this device and used only for your chats. {P.free ? "Free key" : "Get a key"} at <a href={P.keyUrl} target="_blank" rel="noreferrer noopener" style={{ color: t.acc }}>{P.keyLabel}</a>.</div>
+      <div style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.5 }}>Paste your own <b>{P.name} API key</b>. It is stored only on this device and used only for your chats. {P.free ? "Free key" : "Get a key"} at <a href={P.keyUrl} target="_blank" rel="noreferrer noopener" style={{ color: t.acc }}>{P.keyLabel}</a>.</div>
       <div style={{ display: "flex", gap: 4 }}>
-        <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveKey()} placeholder={P.placeholder} style={{ flex: 1, padding: "6px 8px", borderRadius: 5, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: 10, outline: "none" }} />
-        <button type="button" onClick={saveKey} style={{ padding: "6px 12px", borderRadius: 5, border: "none", background: t.acc, color: "#fff", fontSize: 10, fontWeight: 600, cursor: "pointer" }}>Save</button>
-        {hasKey && <button type="button" onClick={clearKey} style={{ padding: "6px 10px", borderRadius: 5, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t2, fontSize: 10, cursor: "pointer" }}>Clear</button>}
+        <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveKey()} placeholder={P.placeholder} style={{ flex: 1, padding: "6px 8px", borderRadius: 5, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: FS.label, outline: "none" }} />
+        <button type="button" onClick={saveKey} style={{ padding: "6px 12px", borderRadius: 5, border: "none", background: t.acc, color: "#fff", fontSize: FS.label, fontWeight: 600, cursor: "pointer" }}>Save</button>
+        {hasKey && <button type="button" onClick={clearKey} style={{ padding: "6px 10px", borderRadius: 5, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t2, fontSize: FS.label, cursor: "pointer" }}>Clear</button>}
       </div>
     </div>}
     <div style={{ flex: 1, overflow: "auto", padding: 8, display: "flex", flexDirection: "column", gap: 5 }}>
-      {msgs.length === 0 && <div style={{ color: t.t3, fontSize: 10, padding: 10, textAlign: "center" }}>{desktop && !hasKey ? `Add your ${P.name} API key (key icon, top-right) to start chatting.` : model ? "Ask about architectures, formats, layers, hardware, quantization or deployment. Ask for reference links and it will search and cite them, or paste a URL (spec sheet, op-support page, GitHub issue) and it will read it." : "Load a model."}</div>}
-      {msgs.length === 0 && model && <div style={{ color: t.t2, fontSize: 12, lineHeight: 1.5, padding: "0 10px", textAlign: "center" }}>Answers use your Decide results. Sending a question shares it, a summary of the model (layer names and ops), and your requirement and costs with the AI provider. The model file is not sent.</div>}
+      {msgs.length === 0 && <div style={{ color: t.t3, fontSize: FS.label, padding: 10, textAlign: "center" }}>{desktop && !hasKey ? `Add your ${P.name} API key (key icon, top-right) to start chatting.` : model ? "Ask about architectures, formats, layers, hardware, quantization or deployment. Ask for reference links and it will search and cite them, or paste a URL (spec sheet, op-support page, GitHub issue) and it will read it." : "Load a model."}</div>}
+      {msgs.length === 0 && model && <div style={{ color: t.t2, fontSize: FS.label, lineHeight: 1.5, padding: "0 10px", textAlign: "center" }}>Answers use your Decide results. Sending a question shares it, a summary of the model (layer names and ops), and your requirement and costs with the AI provider. The model file is not sent.</div>}
       {msgs.map((m, i) => <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "90%", display: "flex", flexDirection: "column", gap: 4 }}>
-        <div style={{ padding: "6px 10px", borderRadius: m.role === "user" ? "10px 10px 3px 10px" : "10px 10px 10px 3px", background: m.role === "user" ? t.acc : t.bg1, border: m.role === "user" ? "none" : `1px solid ${t.bdr}`, fontSize: 11, color: m.role === "user" ? "#fff" : t.t0, lineHeight: 1.5, whiteSpace: "pre-wrap", fontFamily: m.role === "assistant" ? "'JetBrains Mono',monospace" : "inherit" }}>{m.content}</div>
+        <div style={{ padding: "6px 10px", borderRadius: m.role === "user" ? "10px 10px 3px 10px" : "10px 10px 10px 3px", background: m.role === "user" ? t.acc : t.bg1, border: m.role === "user" ? "none" : `1px solid ${t.bdr}`, fontSize: FS.label, color: m.role === "user" ? "#fff" : t.t0, lineHeight: 1.5, whiteSpace: "pre-wrap", fontFamily: m.role === "assistant" ? "'JetBrains Mono',monospace" : "inherit" }}>{m.content}</div>
         {m.sources && m.sources.length > 0 && <div style={{ padding: "5px 8px", borderRadius: 6, background: t.acc + "0E", border: `1px solid ${t.acc}33` }}>
-          <div style={{ fontSize: 8, fontWeight: 700, color: t.acc, textTransform: "uppercase", letterSpacing: 1, marginBottom: 3 }}>Sources</div>
-          {m.sources.map((s, j) => <a key={j} href={s.url} target="_blank" rel="noreferrer noopener" style={{ display: "block", fontSize: 10, color: t.acc, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: 1 }}>{j + 1}. {s.title}</a>)}
+          <div style={{ fontSize: FS.label, fontWeight: 700, color: t.acc, textTransform: "uppercase", letterSpacing: 1, marginBottom: 3 }}>Sources</div>
+          {m.sources.map((s, j) => <a key={j} href={s.url} target="_blank" rel="noreferrer noopener" style={{ display: "block", fontSize: FS.label, color: t.acc, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: 1 }}>{j + 1}. {s.title}</a>)}
         </div>}
-        {m.unverified && m.unverified.length > 0 && <div role="note" style={{ padding: "6px 8px", borderRadius: 6, background: t.wrn + "12", border: `1px solid ${t.wrn}44`, fontSize: 12, lineHeight: 1.45, color: t.t1 }}>
+        {m.unverified && m.unverified.length > 0 && <div role="note" style={{ padding: "6px 8px", borderRadius: 6, background: t.wrn + "12", border: `1px solid ${t.wrn}44`, fontSize: FS.label, lineHeight: 1.45, color: t.t1 }}>
           <b style={{ color: t.wrn }}>Check these figures:</b> {m.unverified.join(", ")}. They did not come from ModelVisio's results{m.sources?.length ? "; see the sources above" : ""}.
         </div>}
-        {m.unread && m.unread.length > 0 && <div style={{ padding: "4px 8px", borderRadius: 6, background: t.wrn + "12", border: `1px solid ${t.wrn}44`, fontSize: 9, color: t.t2 }}>
+        {m.unread && m.unread.length > 0 && <div style={{ padding: "4px 8px", borderRadius: 6, background: t.wrn + "12", border: `1px solid ${t.wrn}44`, fontSize: FS.label, color: t.t2 }}>
           {m.unread.map((f, j) => <div key={j} title={f.error} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><span style={{ color: t.wrn, fontWeight: 700 }}>Couldn't read</span> {f.url}: {f.error}</div>)}
         </div>}
       </div>)}
-      {ld && <div style={{ alignSelf: "flex-start", padding: "6px 10px", borderRadius: 10, background: t.bg1, border: `1px solid ${t.bdr}`, fontSize: 10, color: t.t3 }}><span style={{ animation: "pulse 1.2s infinite", color: t.acc }}>●</span> {phase}</div>}
+      {ld && <div style={{ alignSelf: "flex-start", padding: "6px 10px", borderRadius: 10, background: t.bg1, border: `1px solid ${t.bdr}`, fontSize: FS.label, color: t.t3 }}><span style={{ animation: "pulse 1.2s infinite", color: t.acc }}>●</span> {phase}</div>}
       <div ref={end} />
     </div>
-    {model && msgs.length === 0 && <div style={{ padding: "0 8px 4px", display: "flex", flexWrap: "wrap", gap: 2 }}>{QP.map((p, i) => <button key={i} type="button" onClick={() => send(p)} style={{ padding: "2px 7px", borderRadius: 8, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t2, fontSize: 9, cursor: "pointer" }}>{p}</button>)}</div>}
+    {model && msgs.length === 0 && <div style={{ padding: "0 8px 4px", display: "flex", flexWrap: "wrap", gap: 2 }}>{QP.map((p, i) => <button key={i} type="button" onClick={() => send(p)} style={{ padding: "2px 7px", borderRadius: 8, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t2, fontSize: FS.label, cursor: "pointer" }}>{p}</button>)}</div>}
     <div style={{ padding: 5, borderTop: `1px solid ${t.bdr}`, display: "flex", gap: 4 }}>
-      <input value={inp} onChange={(e) => setInp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send(inp)} placeholder="Ask anything…" disabled={!model} style={{ flex: 1, padding: "6px 8px", borderRadius: 5, border: `1px solid ${t.bdr}`, background: t.bg1, color: t.t0, fontSize: 10, outline: "none" }} />
-      <button type="button" onClick={() => send(inp)} disabled={ld || !model} style={{ padding: "6px 12px", borderRadius: 5, border: "none", background: ld ? t.bg3 : t.acc, color: "#fff", fontSize: 10, fontWeight: 600, cursor: ld ? "default" : "pointer" }}>Send</button>
+      <input value={inp} onChange={(e) => setInp(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send(inp)} placeholder="Ask anything…" disabled={!model} style={{ flex: 1, padding: "6px 8px", borderRadius: 5, border: `1px solid ${t.bdr}`, background: t.bg1, color: t.t0, fontSize: FS.label, outline: "none" }} />
+      <button type="button" onClick={() => send(inp)} disabled={ld || !model} style={{ padding: "6px 12px", borderRadius: 5, border: "none", background: ld ? t.bg3 : t.acc, color: "#fff", fontSize: FS.label, fontWeight: 600, cursor: ld ? "default" : "pointer" }}>Send</button>
     </div>
   </div>;
 }

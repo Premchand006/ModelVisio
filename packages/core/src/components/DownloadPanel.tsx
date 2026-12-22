@@ -5,6 +5,7 @@ import { DESKTOP_BUILDS, DESKTOP_RELEASES_URL } from "../data/links";
 import type { DesktopOS } from "../utils/platform";
 import { OsIcon } from "./OsIcon";
 import { MacInstallHelp } from "./MacInstallHelp";
+import { FS } from "../theme/typography";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])';
 
@@ -48,11 +49,11 @@ export function DownloadPanel({ detected, onClose }: { detected: DesktopOS; onCl
         style={{ width: "min(520px, 100%)", maxHeight: "calc(100dvh - 32px)", overflowY: "auto", background: t.bg1, color: t.t0, border: `1px solid ${t.bdr}`, borderRadius: 12, padding: pad, boxShadow: "0 18px 50px rgba(0,0,0,0.35)", fontFamily: "'Inter',-apple-system,sans-serif" }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
-            <div id="mv-dl-title" style={{ fontSize: 15, fontWeight: 700, fontFamily: "'Space Grotesk'", color: t.t0 }}>Download ModelVisio Desktop</div>
-            <div style={{ fontSize: 11, color: t.t2, marginTop: 2 }}>Native app for macOS, Windows and Linux · always the latest release</div>
+            <div id="mv-dl-title" style={{ fontSize: FS.title, fontWeight: 700, fontFamily: "'Space Grotesk'", color: t.t0 }}>Download ModelVisio Desktop</div>
+            <div style={{ fontSize: FS.label, color: t.t2, marginTop: 2 }}>Native app for macOS, Windows and Linux · always the latest release</div>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close download panel" title="Close"
-            style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 6, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, fontSize: 12, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+            style={{ width: 28, height: 28, flexShrink: 0, borderRadius: 6, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, fontSize: FS.label, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -64,15 +65,15 @@ export function DownloadPanel({ detected, onClose }: { detected: DesktopOS; onCl
                 <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                   <span style={{ color: t.t1, display: "inline-flex" }}><OsIcon os={b.os} size={18} /></span>
                   <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: t.t0, display: "flex", alignItems: "center", gap: 6 }}>
+                    <div style={{ fontSize: FS.label, fontWeight: 600, color: t.t0, display: "flex", alignItems: "center", gap: 6 }}>
                       {b.label}
-                      {mine && <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: .5, textTransform: "uppercase", color: t.acc, border: `1px solid ${t.acc}55`, borderRadius: 999, padding: "0 6px" }}>Your system</span>}
+                      {mine && <span style={{ fontSize: FS.label, fontWeight: 700, letterSpacing: .5, textTransform: "uppercase", color: t.acc, border: `1px solid ${t.acc}55`, borderRadius: 999, padding: "0 6px" }}>Your system</span>}
                     </div>
-                    <div style={{ fontSize: 10.5, color: t.t2 }}>{b.arch}</div>
-                    <div style={{ fontSize: 10, color: t.t3, fontFamily: "'JetBrains Mono',monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.file}</div>
+                    <div style={{ fontSize: FS.label, color: t.t2 }}>{b.arch}</div>
+                    <div style={{ fontSize: FS.label, color: t.t3, fontFamily: "'JetBrains Mono',monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{b.file}</div>
                   </div>
                   <a href={b.url} target="_blank" rel="noreferrer noopener" aria-label={`Download ModelVisio for ${b.label} (${b.file})`}
-                    style={{ padding: "6px 14px", borderRadius: 7, background: mine ? t.acc : "transparent", border: `1px solid ${mine ? t.acc : t.bdr}`, color: mine ? "#fff" : t.t1, fontSize: 11.5, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap", marginLeft: compact ? 28 : 0 }}>
+                    style={{ padding: "6px 14px", borderRadius: 7, background: mine ? t.acc : "transparent", border: `1px solid ${mine ? t.acc : t.bdr}`, color: mine ? "#fff" : t.t1, fontSize: FS.label, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap", marginLeft: compact ? 28 : 0 }}>
                     Download
                   </a>
                 </div>
@@ -86,7 +87,7 @@ export function DownloadPanel({ detected, onClose }: { detected: DesktopOS; onCl
           })}
         </div>
 
-        <div style={{ marginTop: 12, fontSize: 11, color: t.t2, textAlign: "center" }}>
+        <div style={{ marginTop: 12, fontSize: FS.label, color: t.t2, textAlign: "center" }}>
           Looking for .msi, .deb or .rpm?{" "}
           <a href={DESKTOP_RELEASES_URL} target="_blank" rel="noreferrer noopener" style={{ color: t.acc, fontWeight: 600, textDecoration: "none" }}>All releases →</a>
         </div>

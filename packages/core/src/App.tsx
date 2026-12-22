@@ -30,6 +30,7 @@ import { MacInstallHelp } from "./components/MacInstallHelp";
 import logoUrl from "./assets/logo.png";
 import graphHexUrl from "./assets/graph-hex.png";
 import "./fonts.css";
+import { FLUID, FS } from "./theme/typography";
 
 // The graph canvas and the tool panels only render once a model is open, so
 // they load as separate chunks and the landing page ships without them.
@@ -322,20 +323,20 @@ export function App({
         <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
           <img src={logoUrl} alt="ModelVisio" width={34} height={34} style={{ width: 34, height: 34, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 800, color: t.t0, fontFamily: "'Space Grotesk'", letterSpacing: -.3, display: "flex", alignItems: "center", gap: 7 }}>ModelVisio
-              <span title={`Version ${APP_VERSION}`} style={{ fontSize: 10.5, fontWeight: 500, color: t.t2, fontFamily: "'JetBrains Mono'", border: `1px solid ${t.bdr}`, borderRadius: 4, padding: "0 5px", letterSpacing: 0 }}>{APP_VERSION}</span>
-              {!compact && <span style={{ fontSize: 10.5, fontWeight: 600, color: t.t2, letterSpacing: 0 }}>by Premchand</span>}</div>
-            {!compact && <div style={{ fontSize: 10, color: t.t2, letterSpacing: .5, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Model Analyzer · Edge Deployment Intelligence</div>}
+            <div style={{ fontSize: FS.title, fontWeight: 800, color: t.t0, fontFamily: "'Space Grotesk'", letterSpacing: -.3, display: "flex", alignItems: "center", gap: 7 }}>ModelVisio
+              <span title={`Version ${APP_VERSION}`} style={{ fontSize: FS.label, fontWeight: 500, color: t.t2, fontFamily: "'JetBrains Mono'", border: `1px solid ${t.bdr}`, borderRadius: 4, padding: "0 5px", letterSpacing: 0 }}>{APP_VERSION}</span>
+              {!compact && <span style={{ fontSize: FS.label, fontWeight: 600, color: t.t2, letterSpacing: 0 }}>by Premchand</span>}</div>
+            {!compact && <div style={{ fontSize: FS.label, color: t.t2, letterSpacing: .5, textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Model Analyzer · Edge Deployment Intelligence</div>}
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
           {model && <Badge c={t.suc}>{model.format}</Badge>}
-          {model && <span style={{ fontSize: 10, color: t.t2, fontFamily: "'JetBrains Mono'", maxWidth: compact ? 90 : 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{model.name}</span>}
+          {model && <span style={{ fontSize: FS.label, color: t.t2, fontFamily: "'JetBrains Mono'", maxWidth: compact ? 90 : 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{model.name}</span>}
           {model && <button type="button" onClick={clearModel} aria-label="Close model" title="Close model" style={{ width: 24, height: 24, borderRadius: 5, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t2, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="close" size={12} stroke={2} /></button>}
           <button type="button" onClick={() => setPalette(true)} aria-label="Search tools, layers and actions" aria-keyshortcuts="Control+K" title="Search tools, layers and actions (Ctrl+K)"
-            style={{ height: 28, display: "flex", alignItems: "center", gap: 8, padding: compact ? "0 7px" : "0 6px 0 10px", borderRadius: 6, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t2, fontSize: 12, cursor: "pointer", flexShrink: 0 }}>
+            style={{ height: 28, display: "flex", alignItems: "center", gap: 8, padding: compact ? "0 7px" : "0 6px 0 10px", borderRadius: 6, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t2, fontSize: FS.label, cursor: "pointer", flexShrink: 0 }}>
             <Icon name="analyze" size={14} stroke={2} />
-            {!compact && <><span style={{ minWidth: narrow ? 0 : 110, textAlign: "left" }}>Search</span><span style={{ fontFamily: "'JetBrains Mono'", fontSize: 10, color: t.t1, border: `1px solid ${t.bdr2}`, borderRadius: 4, padding: "0 5px" }}>Ctrl K</span></>}
+            {!compact && <><span style={{ minWidth: narrow ? 0 : 110, textAlign: "left" }}>Search</span><span style={{ fontFamily: "'JetBrains Mono'", fontSize: FS.label, color: t.t1, border: `1px solid ${t.bdr2}`, borderRadius: 4, padding: "0 5px" }}>Ctrl K</span></>}
           </button>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer noopener" title="View source on GitHub" style={{ width: 28, height: 28, borderRadius: 6, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><GhIcon /></a>
           <button type="button" onClick={() => setTheme((p) => (p === "dark" ? "light" : "dark"))} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} style={{ width: 28, height: 28, borderRadius: 6, border: `1px solid ${t.bdr}`, background: t.bg2, color: t.t1, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={theme === "dark" ? "sun" : "moon"} size={15} /></button>
@@ -347,9 +348,9 @@ export function App({
           <div style={{ width: "100%", maxWidth: 1120, margin: "0 auto", padding: compact ? "28px 16px 24px" : "56px 24px 32px", display: "flex", flexDirection: "column", gap: compact ? 32 : 48 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: compact ? 28 : 40, alignItems: "center" }}>
               <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-                <span style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: .8, textTransform: "uppercase", color: t.acc }}>Edge deployment, from the model file</span>
-                <h1 style={{ fontFamily: "'Space Grotesk'", fontSize: "clamp(30px, 5vw, 48px)", lineHeight: 1.06, letterSpacing: "-0.025em", fontWeight: 700, color: t.t0 }}>See whether your model fits the edge before you flash it.</h1>
-                <p style={{ fontSize: compact ? 14 : 15.5, lineHeight: 1.6, color: t.t1, maxWidth: 520 }}>Graph, compiler pre-flight, hardware fit for 21 accelerators and deploy scripts. Parsing runs in your browser; the model file never leaves your machine.</p>
+                <span style={{ fontSize: FS.label, fontWeight: 600, letterSpacing: .8, textTransform: "uppercase", color: t.acc }}>Edge deployment, from the model file</span>
+                <h1 style={{ fontFamily: "'Space Grotesk'", fontSize: FLUID.hero, lineHeight: 1.06, letterSpacing: "-0.025em", fontWeight: 700, color: t.t0 }}>See whether your model fits the edge before you flash it.</h1>
+                <p style={{ fontSize: compact ? FS.body : FS.title, lineHeight: 1.6, color: t.t1, maxWidth: 520 }}>Graph, compiler pre-flight, hardware fit for 21 accelerators and deploy scripts. Parsing runs in your browser; the model file never leaves your machine.</p>
                 <div style={{ display: "flex", gap: 10, rowGap: 8, flexWrap: "wrap", paddingTop: 4 }}>
                   {/* Distribution downloads, web only. Hidden inside the desktop app and
                       the VS Code extension: you're already running one of them. */}
@@ -357,22 +358,22 @@ export function App({
                     <a href={build ? build.url : DESKTOP_RELEASES_URL} target="_blank" rel="noreferrer noopener"
                       title={build ? `Download the ${build.label} desktop app (${build.file})` : "Download the desktop app (all platforms)"}
                       onClick={() => { if (os === "mac") setMacHelp(true); }}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 16px", borderRadius: 9, border: `1px solid ${t.bdr}`, background: t.bg1, color: t.t0, fontSize: 13, fontWeight: 600, textDecoration: "none", cursor: "pointer" }}>
+                      style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 16px", borderRadius: 9, border: `1px solid ${t.bdr}`, background: t.bg1, color: t.t0, fontSize: FS.body, fontWeight: 600, textDecoration: "none", cursor: "pointer" }}>
                       <OsIcon os={os} size={14} />{build ? `Download for ${build.label}` : "Download Desktop App"}
                     </a>
                     <button type="button" onClick={() => setBuilding("VS Code Extension")}
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 40, padding: "0 16px", borderRadius: 9, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t0, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 40, padding: "0 16px", borderRadius: 9, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t0, fontSize: FS.body, fontWeight: 600, cursor: "pointer" }}>
                       VS Code Extension
                     </button>
                   </>}
                   <a href={GITHUB_URL} target="_blank" rel="noreferrer noopener"
-                    style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 40, padding: "0 16px", borderRadius: 9, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t0, fontSize: 13, fontWeight: 600, textDecoration: "none", cursor: "pointer" }}>
+                    style={{ display: "inline-flex", alignItems: "center", gap: 7, minHeight: 40, padding: "0 16px", borderRadius: 9, border: `1px solid ${t.bdr}`, background: "transparent", color: t.t0, fontSize: FS.body, fontWeight: 600, textDecoration: "none", cursor: "pointer" }}>
                     <GhIcon /> GitHub
                   </a>
                 </div>
                 {!isDesktop() && !isVsCodeWebview() && <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10 }}>
                   <button type="button" onClick={() => setDlPanel(true)} aria-haspopup="dialog"
-                    style={{ border: "none", background: "transparent", padding: "2px 0", color: t.t2, fontSize: 12, cursor: "pointer", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
+                    style={{ border: "none", background: "transparent", padding: "2px 0", color: t.t2, fontSize: FS.label, cursor: "pointer", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>
                     {build ? "Other platforms" : "macOS · Windows · Linux"}
                   </button>
                   {macHelp && <div role="status" style={{ width: "100%", border: `1px solid ${t.bdr}`, background: t.bg1, borderRadius: 10, padding: compact ? "10px 12px" : "12px 14px" }}>
@@ -386,17 +387,17 @@ export function App({
                 {/* Node-graph hexagon mark, tinted via CSS mask so it adopts the theme
                     color (works on both the dark and light dropzone). */}
                 <div style={{ width: 72, height: 57, opacity: 0.75, background: drag ? t.acc : t.t2, WebkitMaskImage: `url(${graphHexUrl})`, maskImage: `url(${graphHexUrl})`, WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat", WebkitMaskPosition: "center", maskPosition: "center", WebkitMaskSize: "contain", maskSize: "contain" }} />
-                <div role="status" aria-live="polite" style={{ fontSize: 17, fontWeight: 600, color: t.t0 }}>{parsing ? (streamProg ? `Parsing model… ${streamProg.pct}%` : "Parsing model…") : "Drop a model file here"}</div>
-                <details style={{ fontSize: 12.5, color: t.t2, lineHeight: 1.6, maxWidth: 400 }}>
+                <div role="status" aria-live="polite" style={{ fontSize: FS.title, fontWeight: 600, color: t.t0 }}>{parsing ? (streamProg ? `Parsing model… ${streamProg.pct}%` : "Parsing model…") : "Drop a model file here"}</div>
+                <details style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.6, maxWidth: 400 }}>
                   <summary style={{ cursor: "pointer", listStyle: "none" }}>ONNX, TFLite, PyTorch, Core ML, OpenVINO, TensorRT, GGUF <span style={{ color: t.t1, textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>and {FORMATS.length - 7} more</span></summary>
-                  <div style={{ marginTop: 8, fontSize: 11.5 }}>{FORMATS.join(" · ")}</div>
+                  <div style={{ marginTop: 8, fontSize: FS.label }}>{FORMATS.join(" · ")}</div>
                 </details>
-                {loadError && <div role="alert" style={{ fontSize: 12, color: t.err, lineHeight: 1.4 }}>{loadError}</div>}
+                {loadError && <div role="alert" style={{ fontSize: FS.label, color: t.err, lineHeight: 1.4 }}>{loadError}</div>}
                 <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", paddingTop: 4 }}>
-                  <button type="button" onClick={() => fileInput.current?.click()} style={{ minHeight: 42, padding: "0 22px", borderRadius: 9, border: "none", background: t.acc, color: "#fff", fontSize: 13.5, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>Browse files</button>
-                  <button type="button" onClick={loadDemo} style={{ minHeight: 42, padding: "0 18px", borderRadius: 9, border: `1px solid ${t.bdr2}`, background: "transparent", color: t.t0, fontSize: 13.5, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" }}>Try the demo · YOLO26n</button>
+                  <button type="button" onClick={() => fileInput.current?.click()} style={{ minHeight: 42, padding: "0 22px", borderRadius: 9, border: "none", background: t.acc, color: "#fff", fontSize: FS.body, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>Browse files</button>
+                  <button type="button" onClick={loadDemo} style={{ minHeight: 42, padding: "0 18px", borderRadius: 9, border: `1px solid ${t.bdr2}`, background: "transparent", color: t.t0, fontSize: FS.body, fontWeight: 500, cursor: "pointer", whiteSpace: "nowrap" }}>Try the demo · YOLO26n</button>
                 </div>
-                <div style={{ fontSize: 11.5, color: t.t2, lineHeight: 1.5 }}>OpenVINO, ncnn, Paddle, TF.js: select or drop the weights file together with the graph file.</div>
+                <div style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.5 }}>OpenVINO, ncnn, Paddle, TF.js: select or drop the weights file together with the graph file.</div>
               </div>
             </div>
 
@@ -405,16 +406,16 @@ export function App({
                 <div key={g.id} style={{ padding: 18, border: `1px solid ${t.bdr}`, borderRadius: 12, background: t.bg1, display: "flex", flexDirection: "column", gap: 9 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <span style={{ width: 30, height: 30, borderRadius: 8, background: t.bg2, color: t.acc, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={g.id} size={16} /></span>
-                    <span style={{ fontFamily: "'JetBrains Mono'", fontSize: 11.5, color: t.t2 }}>0{i + 1}</span>
-                    <span style={{ fontFamily: "'Space Grotesk'", fontSize: 17, fontWeight: 700, color: t.t0 }}>{g.label}</span>
+                    <span style={{ fontFamily: "'JetBrains Mono'", fontSize: FS.label, color: t.t2 }}>0{i + 1}</span>
+                    <span style={{ fontFamily: "'Space Grotesk'", fontSize: FS.title, fontWeight: 700, color: t.t0 }}>{g.label}</span>
                   </div>
-                  <p style={{ fontSize: 12.5, lineHeight: 1.6, color: t.t1 }}>{STAGE_BLURB[g.id]}</p>
-                  <div style={{ fontSize: 11.5, color: t.t2, fontFamily: "'JetBrains Mono'" }}>{g.tools.map((tl) => tl.label).join(" · ")}</div>
+                  <p style={{ fontSize: FS.label, lineHeight: 1.6, color: t.t1 }}>{STAGE_BLURB[g.id]}</p>
+                  <div style={{ fontSize: FS.label, color: t.t2, fontFamily: "'JetBrains Mono'" }}>{g.tools.map((tl) => tl.label).join(" · ")}</div>
                 </div>
               ))}
             </div>
 
-            <div style={{ fontSize: 11.5, color: t.t2, textAlign: "center", letterSpacing: .3 }}>
+            <div style={{ fontSize: FS.label, color: t.t2, textAlign: "center", letterSpacing: .3 }}>
               Developed by <span style={{ fontWeight: 700, color: t.t1 }}>Premchand</span> · © 2026{" "}
               <a href={GITHUB_URL} target="_blank" rel="noreferrer noopener" style={{ color: t.t1, fontWeight: 600, textDecoration: "none" }}>@{AUTHOR}</a>
             </div>
@@ -426,30 +427,30 @@ export function App({
           <div style={{ minHeight: 42, padding: compact ? "0 12px" : "0 24px", borderBottom: `1px solid ${t.bdr}`, display: "flex", alignItems: "center", gap: compact ? 16 : 22, overflowX: "auto", flexShrink: 0, background: t.bg1, whiteSpace: "nowrap" }}>
             {[{ l: "Params", v: fmt(totalP) }, { l: "FLOPs", v: fmt(totalF) }, { l: "Size", v: fB(model.sizeBytes) }, { l: "Input", v: model.inputShape.slice(2).join("×") || "-" }, { l: "Layers", v: model.layers.length }, { l: "Opset", v: model.opset }].map((s) =>
               <div key={s.l} style={{ display: "flex", alignItems: "baseline", gap: 7, flexShrink: 0 }}>
-                <span style={{ fontSize: 10.5, color: t.t2, textTransform: "uppercase", letterSpacing: .6 }}>{s.l}</span>
-                <span style={{ fontSize: 14.5, fontWeight: 600, color: t.t0, fontFamily: "'JetBrains Mono'" }}>{s.v}</span>
+                <span style={{ fontSize: FS.label, color: t.t2, textTransform: "uppercase", letterSpacing: .6 }}>{s.l}</span>
+                <span style={{ fontSize: FS.body, fontWeight: 600, color: t.t0, fontFamily: "'JetBrains Mono'" }}>{s.v}</span>
               </div>
             )}
             <span style={{ flex: 1 }} />
             {issueLayers > 0 && !streamProg && <button type="button" onClick={() => setRightTab("compiler")}
-              style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, minHeight: 28, padding: "0 10px", borderRadius: 6, border: `1px solid ${t.wrn}55`, background: t.wrn + "12", color: t.t0, fontSize: 12, cursor: "pointer" }}>
+              style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, minHeight: 28, padding: "0 10px", borderRadius: 6, border: `1px solid ${t.wrn}55`, background: t.wrn + "12", color: t.t0, fontSize: FS.label, cursor: "pointer" }}>
               <span style={{ color: t.wrn, display: "flex" }}><Icon name="warn" size={14} stroke={2} /></span>
               Compiler: {issueLayers} {issueLayers === 1 ? "layer needs" : "layers need"} attention
             </button>}
             {streamProg && <div role="status" aria-live="polite" style={{ background: t.bg1, border: `1px solid ${t.acc}66`, borderRadius: 6, padding: "5px 11px", minWidth: 180, flexShrink: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 5 }}>
-              <div style={{ fontSize: 11, color: t.t1, fontFamily: "'JetBrains Mono'", whiteSpace: "nowrap" }}>Parsing… {streamProg.pct}% · {streamProg.layers.toLocaleString("en-US")} layers</div>
+              <div style={{ fontSize: FS.label, color: t.t1, fontFamily: "'JetBrains Mono'", whiteSpace: "nowrap" }}>Parsing… {streamProg.pct}% · {streamProg.layers.toLocaleString("en-US")} layers</div>
               <div style={{ height: 3, borderRadius: 2, background: t.bdr, overflow: "hidden" }}><div style={{ width: `${streamProg.pct}%`, height: "100%", background: t.acc, transition: "width .25s" }} /></div>
             </div>}
           </div>
           {/* Parser caveats: numbers above that are assumed or incomplete. */}
-          {!!model.notes?.length && <div role="note" style={{ padding: compact ? "4px 10px" : "5px 24px", borderBottom: `1px solid ${t.bdr}`, background: t.wrn + "12", fontSize: 11, color: t.t1, lineHeight: 1.45, flexShrink: 0 }}>
+          {!!model.notes?.length && <div role="note" style={{ padding: compact ? "4px 10px" : "5px 24px", borderBottom: `1px solid ${t.bdr}`, background: t.wrn + "12", fontSize: FS.label, color: t.t1, lineHeight: 1.45, flexShrink: 0 }}>
             {model.notes.map((n, i) => <div key={i}><span style={{ color: t.wrn, fontWeight: 700 }}>Note · </span>{n}</div>)}
           </div>}
 
           {/* Workspace: graph dominant (Netron-style), analysis sidebar on the right.
               On narrow viewports it stacks vertically and the splitter is hidden. */}
           <div style={{ flex: 1, display: "flex", flexDirection: narrow ? "column" : "row", overflow: "hidden" }}>
-            <Suspense fallback={<div role="status" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: t.t2 }}>Loading graph…</div>}>
+            <Suspense fallback={<div role="status" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: FS.label, color: t.t2 }}>Loading graph…</div>}>
               <GraphPanel model={model} selected={sel} onSelect={setSel} streaming={!!streamProg} colorMode={graphColor} onColorModeChange={setGraphColor} accuracy={diagQuality} />
             </Suspense>
 
@@ -469,8 +470,8 @@ export function App({
               {!narrow && <ToolStages active={rightTab} onChange={setRightTab} />}
               <ToolTabs active={rightTab} onChange={setRightTab} />
               <div role="tabpanel" style={{ flex: 1, overflow: "auto", padding: 10 }}>
-                <Suspense fallback={<div role="status" style={{ fontSize: 11.5, color: t.t2, padding: 6 }}>Loading…</div>}>
-                {streamProg && sideTab === "parsing" && <div style={{ fontSize: 11.5, color: t.t2, lineHeight: 1.6, padding: 6 }}>Parsing… {streamProg.pct}%. This panel opens once the whole model has loaded; the Inspector works now.</div>}
+                <Suspense fallback={<div role="status" style={{ fontSize: FS.label, color: t.t2, padding: 6 }}>Loading…</div>}>
+                {streamProg && sideTab === "parsing" && <div style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.6, padding: 6 }}>Parsing… {streamProg.pct}%. This panel opens once the whole model has loaded; the Inspector works now.</div>}
                 {sideTab === "decide" && <Decide model={model} />}
                 {sideTab === "preflight" && <Preflight model={model} />}
                 {sideTab === "diagnose" && <Diagnose model={model} onSelectLayer={setSel} onShowOnGraph={(q) => { setDiagQuality(q); setGraphColor("accuracy"); }} />}
@@ -494,7 +495,7 @@ export function App({
           </div>
 
           {/* Narrow layouts dock the stage switcher at the bottom, in thumb reach, in place of the footer. */}
-          {narrow ? <ToolStages active={rightTab} onChange={setRightTab} docked /> : <div style={{ padding: compact ? "4px 10px" : "5px 24px", borderTop: `1px solid ${t.bdr}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, fontSize: 9.5, color: t.t2, background: t.bg1, flexShrink: 0 }}>
+          {narrow ? <ToolStages active={rightTab} onChange={setRightTab} docked /> : <div style={{ padding: compact ? "4px 10px" : "5px 24px", borderTop: `1px solid ${t.bdr}`, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, fontSize: FS.label, color: t.t2, background: t.bg1, flexShrink: 0 }}>
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>ModelVisio · {model.format} · opset {model.opset} · {model.framework}{model.producer ? ` · ${model.producer}` : ""}</span>
             <span style={{ display: "flex", alignItems: "center", gap: 10, whiteSpace: "nowrap", flexShrink: 0 }}>
               <span>© 2026 {AUTHOR}</span>

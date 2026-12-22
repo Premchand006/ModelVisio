@@ -9,6 +9,7 @@ import {
 } from "../fleet/simulate";
 import { FLEET_PRESETS, newEntryId, presetEntries } from "../fleet/presets";
 import { RUNTIMES, precisionsFor, runtimesFor, type DeployPrecision, type RuntimeId } from "../deploy/runtimes";
+import { FS } from "../theme/typography";
 
 const base = (n: string) => n.replace(/\.[^.]+$/, "") || "model";
 const ms = (n: number) => (!isFinite(n) ? "∞" : n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2));
@@ -36,7 +37,7 @@ export function FleetSim({ model }: { model: Model | null }) {
     [model, entries, queue, mc, trials, seed],
   );
 
-  if (!model) return <div style={{ padding: 20, color: t.t3, fontSize: 11, textAlign: "center" }}>Load a model to simulate a fleet.</div>;
+  if (!model) return <div style={{ padding: 20, color: t.t3, fontSize: FS.label, textAlign: "center" }}>Load a model to simulate a fleet.</div>;
 
   const preset = FLEET_PRESETS.find((p) => p.id === presetId);
   const loadPreset = (id: string) => {
@@ -67,32 +68,32 @@ export function FleetSim({ model }: { model: Model | null }) {
   const mcr = result!.monteCarlo;
   const numInput = (v: number | undefined, on: (n: number | undefined) => void, w = 46, ph = "") => (
     <input type="number" value={v ?? ""} placeholder={ph} min={0} onChange={(e) => on(e.target.value === "" ? undefined : Math.max(0, +e.target.value))}
-      style={{ width: w, padding: "2px 4px", borderRadius: 3, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: 9.5, fontFamily: "'JetBrains Mono',monospace" }} />
+      style={{ width: w, padding: "2px 4px", borderRadius: 3, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: FS.label, fontFamily: "'JetBrains Mono',monospace" }} />
   );
   const sel = <V extends string>(v: V, opts: { v: V; l: string }[], on: (v: V) => void, w?: number) => (
     <select value={v} onChange={(e) => on(e.target.value as V)}
-      style={{ width: w, maxWidth: 170, padding: "2px 3px", borderRadius: 3, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: 9.5 }}>
+      style={{ width: w, maxWidth: 170, padding: "2px 3px", borderRadius: 3, border: `1px solid ${t.bdr}`, background: t.bg, color: t.t0, fontSize: FS.label }}>
       {opts.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
     </select>
   );
   const btn = (label: string, on: () => void, active = false, color = t.acc) => (
-    <button type="button" onClick={on} style={{ padding: "3px 8px", borderRadius: 4, border: `1px solid ${active ? color : t.bdr}`, background: active ? color + "18" : "transparent", color: active ? color : t.t2, fontSize: 9.5, cursor: "pointer", whiteSpace: "nowrap" }}>{label}</button>
+    <button type="button" onClick={on} style={{ padding: "3px 8px", borderRadius: 4, border: `1px solid ${active ? color : t.bdr}`, background: active ? color + "18" : "transparent", color: active ? color : t.t2, fontSize: FS.label, cursor: "pointer", whiteSpace: "nowrap" }}>{label}</button>
   );
-  const th = { textAlign: "left" as const, padding: "3px 4px", color: t.t3, fontWeight: 600, fontSize: 8.5, textTransform: "uppercase" as const, letterSpacing: 0.4, whiteSpace: "nowrap" as const };
-  const td = { padding: "3px 4px", color: t.t1, fontSize: 9.5, whiteSpace: "nowrap" as const, fontFamily: "'JetBrains Mono',monospace" };
+  const th = { textAlign: "left" as const, padding: "3px 4px", color: t.t3, fontWeight: 600, fontSize: FS.label, textTransform: "uppercase" as const, letterSpacing: 0.4, whiteSpace: "nowrap" as const };
+  const td = { padding: "3px 4px", color: t.t1, fontSize: FS.label, whiteSpace: "nowrap" as const, fontFamily: "'JetBrains Mono',monospace" };
 
   const card = (label: string, value: string, sub: string, color = t.t0) => (
     <div style={{ flex: "1 1 120px", minWidth: 110, background: t.glass, border: `1px solid ${t.glassBdr}`, borderRadius: 6, padding: "6px 8px" }}>
-      <div style={{ fontSize: 8.5, color: t.t3, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 600 }}>{label}</div>
-      <div style={{ fontSize: 15, fontWeight: 800, color, fontFamily: "'JetBrains Mono',monospace", marginTop: 1 }}>{value}</div>
-      <div style={{ fontSize: 8.5, color: t.t2, marginTop: 1, lineHeight: 1.35 }}>{sub}</div>
+      <div style={{ fontSize: FS.label, color: t.t3, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 600 }}>{label}</div>
+      <div style={{ fontSize: FS.title, fontWeight: 800, color, fontFamily: "'JetBrains Mono',monospace", marginTop: 1 }}>{value}</div>
+      <div style={{ fontSize: FS.label, color: t.t2, marginTop: 1, lineHeight: 1.35 }}>{sub}</div>
     </div>
   );
   const pctColor = a.pctMeetingSlo >= 95 ? t.suc : a.pctMeetingSlo >= 70 ? t.wrn : t.err;
 
   return <div style={{ display: "flex", flexDirection: "column", gap: 8, height: "100%", overflow: "auto" }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: t.t0 }}>Fleet Simulation</div>
+      <div style={{ fontSize: FS.body, fontWeight: 700, color: t.t0 }}>Fleet Simulation</div>
       <div style={{ display: "flex", gap: 4 }}>
         {btn("⬇ JSON", () => downloadFile(fleetResultToJson(result!, model.name), `${base(model.name)}.fleet.json`, "application/json"))}
         {btn("⬇ CSV", () => downloadFile(fleetResultToCsv(result!), `${base(model.name)}.fleet.csv`, "text/csv"))}
@@ -100,10 +101,10 @@ export function FleetSim({ model }: { model: Model | null }) {
     </div>
 
     <div style={{ display: "flex", gap: 4, flexWrap: "wrap", alignItems: "center" }}>
-      <span style={{ fontSize: 9, color: t.t3 }}>Presets:</span>
+      <span style={{ fontSize: FS.label, color: t.t3 }}>Presets:</span>
       {FLEET_PRESETS.map((p) => <span key={p.id}>{btn(p.label, () => loadPreset(p.id), presetId === p.id)}</span>)}
     </div>
-    {preset && <div style={{ fontSize: 9, color: t.t2, lineHeight: 1.45 }}>{preset.note}</div>}
+    {preset && <div style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.45 }}>{preset.note}</div>}
 
     {/* Editable fleet table */}
     <div style={{ overflowX: "auto", border: `1px solid ${t.bdr}`, borderRadius: 6 }}>
@@ -123,12 +124,12 @@ export function FleetSim({ model }: { model: Model | null }) {
             <td style={{ padding: "3px 4px" }}>{numInput(e.targetFps, (n) => update(e.id, { targetFps: n || undefined }), 46, "-")}</td>
             <td style={{ padding: "3px 4px" }}>{numInput(e.sloMs, (n) => update(e.id, { sloMs: n || undefined }), 46, "auto")}</td>
             <td style={{ padding: "3px 4px" }}>{numInput(e.requestRate, (n) => update(e.id, { requestRate: n }), 46, "auto")}</td>
-            <td style={{ padding: "3px 4px" }}><button type="button" onClick={() => remove(e.id)} aria-label="Remove device class" title="Remove" style={{ border: "none", background: "transparent", color: t.t3, cursor: "pointer", fontSize: 12 }}>×</button></td>
+            <td style={{ padding: "3px 4px" }}><button type="button" onClick={() => remove(e.id)} aria-label="Remove device class" title="Remove" style={{ border: "none", background: "transparent", color: t.t3, cursor: "pointer", fontSize: FS.label }}>×</button></td>
           </tr>;
         })}</tbody>
       </table>
     </div>
-    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 9.5, color: t.t2 }}>
+    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: FS.label, color: t.t2 }}>
       {btn("+ Add device class", add)}
       <span>Queue:</span>{btn("M/D/1", () => setQueue("md1"), queue === "md1")}{btn("M/M/1", () => setQueue("mm1"), queue === "mm1")}
       <label style={{ display: "flex", alignItems: "center", gap: 4, cursor: "pointer" }}><input type="checkbox" checked={mc} onChange={(e) => setMc(e.target.checked)} style={{ accentColor: t.acc }} />Monte-Carlo</label>
@@ -143,7 +144,7 @@ export function FleetSim({ model }: { model: Model | null }) {
       {card("Capacity / demand", `${fpsTxt(a.capacityFps)} / ${fpsTxt(a.demandFps)}`, "inferences/s across runnable devices")}
       {card("Energy", isFinite(a.meanEnergyMj) ? `${a.meanEnergyMj.toFixed(1)} mJ` : "–", `per inference · fleet ${a.fleetPowerW >= 1000 ? (a.fleetPowerW / 1000).toFixed(1) + " kW" : a.fleetPowerW.toFixed(0) + " W"} typical`)}
     </div>
-    {a.bottleneck && <div style={{ fontSize: 9.5, color: t.t1, background: t.wrn + "12", border: `1px solid ${t.wrn}33`, borderRadius: 5, padding: "5px 8px", lineHeight: 1.45 }}>
+    {a.bottleneck && <div style={{ fontSize: FS.label, color: t.t1, background: t.wrn + "12", border: `1px solid ${t.wrn}33`, borderRadius: 5, padding: "5px 8px", lineHeight: 1.45 }}>
       <b style={{ color: t.wrn }}>Bottleneck:</b> {a.bottleneck.name}: {a.bottleneck.reason}
     </div>}
 
@@ -172,7 +173,7 @@ export function FleetSim({ model }: { model: Model | null }) {
 
     {mcr && <Histogram bins={mcr.histogram} nominal={a.fleetP95Ms} hover={hover} setHover={setHover} trials={mcr.trials} unstable={mcr.unstableTrials} />}
 
-    <div style={{ fontSize: 8.5, color: t.t3, lineHeight: 1.5 }}>
+    <div style={{ fontSize: FS.label, color: t.t3, lineHeight: 1.5 }}>
       Latency: per-device roofline estimate at the chosen precision/runtime (* = derived peak compute), slowed by thermal (passive ×1.1, hot ×1.3) and power mode. Queue: {queue === "md1" ? "M/D/1" : "M/M/1"} per device at the request rate (default = target FPS); p95 = S + k·S·ln(ρ/0.05)/(1−ρ). SLO defaults to the frame time (1000/target FPS). Fleet p95 mixes all runnable devices' response distributions by request volume. Monte-Carlo draws per-device throttling, background-load spikes and unit variance (seeded, reproducible).
     </div>
   </div>;
@@ -183,7 +184,7 @@ function Histogram({ bins, nominal, hover, setHover, trials, unstable }: {
   bins: HistBin[]; nominal: number; hover: number | null; setHover: (i: number | null) => void; trials: number; unstable: number;
 }) {
   const t = useT();
-  if (bins.length === 0) return <div style={{ fontSize: 9.5, color: t.t3 }}>Monte-Carlo: every trial was unstable (overloaded fleet), so no finite p95 to plot.</div>;
+  if (bins.length === 0) return <div style={{ fontSize: FS.label, color: t.t3 }}>Monte-Carlo: every trial was unstable (overloaded fleet), so no finite p95 to plot.</div>;
   const W = 520, H = 130, padL = 8, padR = 8, padT = 14, padB = 22;
   const iw = W - padL - padR, ih = H - padT - padB;
   const max = Math.max(...bins.map((b) => b.count), 1);
@@ -194,7 +195,7 @@ function Histogram({ bins, nominal, hover, setHover, trials, unstable }: {
   const nomIn = isFinite(nominal) && nominal >= lo && nominal <= hi;
   const hb = hover != null ? bins[hover] : null;
   return <div style={{ border: `1px solid ${t.bdr}`, borderRadius: 6, padding: "6px 8px", background: t.bg }}>
-    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9.5, color: t.t1, fontWeight: 600 }}>
+    <div style={{ display: "flex", justifyContent: "space-between", fontSize: FS.label, color: t.t1, fontWeight: 600 }}>
       <span>Fleet p95 across {trials} Monte-Carlo trials</span>
       <span style={{ color: t.t2, fontWeight: 400, fontFamily: "'JetBrains Mono',monospace" }}>
         {hb ? `${ms(hb.lo)}–${ms(hb.hi)} ms: ${hb.count} trial${hb.count === 1 ? "" : "s"}` : unstable ? `${unstable} unstable trial(s) not shown` : "hover a bar"}
@@ -215,11 +216,11 @@ function Histogram({ bins, nominal, hover, setHover, trials, unstable }: {
       })}
       {nomIn && <g>
         <line x1={x(nominal)} x2={x(nominal)} y1={padT - 4} y2={padT + ih} stroke={t.t2} strokeWidth={1} strokeDasharray="3 3" />
-        <text x={x(nominal) + 3} y={padT + 2} fontSize={8.5} fill={t.t2}>nominal {ms(nominal)} ms</text>
+        <text x={x(nominal) + 3} y={padT + 2} fontSize={FS.label} fill={t.t2}>nominal {ms(nominal)} ms</text>
       </g>}
-      <text x={padL} y={H - 6} fontSize={8.5} fill={t.t3}>{ms(lo)} ms</text>
-      <text x={W - padR} y={H - 6} fontSize={8.5} fill={t.t3} textAnchor="end">{ms(hi)} ms</text>
-      <text x={W / 2} y={H - 6} fontSize={8.5} fill={t.t3} textAnchor="middle">fleet p95 latency</text>
+      <text x={padL} y={H - 6} fontSize={FS.label} fill={t.t3}>{ms(lo)} ms</text>
+      <text x={W - padR} y={H - 6} fontSize={FS.label} fill={t.t3} textAnchor="end">{ms(hi)} ms</text>
+      <text x={W / 2} y={H - 6} fontSize={FS.label} fill={t.t3} textAnchor="middle">fleet p95 latency</text>
     </svg>
   </div>;
 }
