@@ -38,6 +38,20 @@
         "note": { "type": "string" }
       }
     },
+    "pcie": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gen", "lanes", "GBs", "source", "date", "note"],
+      "description": "Host link to the accelerator (PCIe generation, lanes, usable GB/s)",
+      "properties": {
+        "gen": { "type": "integer", "minimum": 1 },
+        "lanes": { "type": "integer", "minimum": 1 },
+        "GBs": { "type": "number", "exclusiveMinimum": 0 },
+        "source": { "type": "string", "minLength": 1 },
+        "date": { "$ref": "#/$defs/isoDate" },
+        "note": { "type": "string" }
+      }
+    },
     "costs": {
       "type": "object",
       "additionalProperties": false,

@@ -131,6 +131,17 @@ describe("the schemas reject what §10.3 forbids", () => {
     expect(validators.hosts(h2)).toBe(false);
   });
 
+  it("an optional host PCIe link is allowed only with its source and date", () => {
+    const h = structuredClone(sets.hosts[0].data);
+    h.pcie = { gen: 2, lanes: 1, GBs: 0.5, source: "https://example.com/spec", date: "2026-12-23", note: "x" };
+    expect(validators.hosts(h)).toBe(true);
+    delete h.pcie.source;
+    expect(validators.hosts(h)).toBe(false);
+    h.pcie.source = "https://example.com/spec";
+    delete h.pcie.date;
+    expect(validators.hosts(h)).toBe(false);
+  });
+
   it("a measurement file without its read date, and a correction without its own date", () => {
     const m = structuredClone(sets.measurements[0].data);
     delete m.source.checked;
