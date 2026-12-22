@@ -19,7 +19,7 @@ export const UNITS: DeployUnit[] = [
 ] as DeployUnit[];
 
 /** Data version recorded in reports; bump when units, devices or measurements change. */
-export const DATA_VERSION = "2026-12-16";
+export const DATA_VERSION = "2026-12-23";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const TOOLCHAINS = new Set(["tensorrt", "hailo-dfc", "rknn", "qnn", "openvino", "tflite", "other"]);

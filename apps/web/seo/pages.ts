@@ -15,7 +15,7 @@ const calibration = (d: DeviceSpec) =>
     .find((a) => a.device === d.id && a.reproduced);
 import { FIXES } from "@modelvisio/core/fixes";
 import { FORMAT_SUPPORT } from "@modelvisio/parsers/formats";
-import { COMPAT_RULE_OPS } from "@modelvisio/parsers/compat";
+import { COMPAT_RULE_OPS, OP_TABLES, QNN_HTP_OPSET_MAX } from "@modelvisio/parsers/compat";
 
 export const SITE = "https://modelvisio.netlify.app";
 const REPO = "https://github.com/Premchand006/ModelVisio";
@@ -66,7 +66,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 tr:last-child td{border-bottom:none}
 code{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--bg2);border:1px solid var(--bdr);border-radius:5px;padding:1px 5px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
-.tag{display:inline-block;font-size:11.5px;font-weight:600;border-radius:5px;padding:1px 7px;border:1px solid var(--bdr)}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 7px;border:1px solid var(--bdr)}
 .err{color:var(--err)}.wrn{color:var(--wrn)}.ok{color:var(--ok)}
 footer{border-top:1px solid var(--bdr);padding:22px 0;font-size:13px;color:var(--t2)}
 footer .in{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
@@ -266,6 +266,21 @@ ${code(COMPAT_RULE_OPS.dataDependent)}
 ${code(COMPAT_RULE_OPS.tensorrtUnsupported)}
 <p>Resize supports only nearest and linear modes without antialiasing, ScatterND only without a reduction, and TopK only with sorted output.</p>
 
+<h2>Qualcomm QNN HTP (Hexagon NPU)</h2>
+<p>Qualcomm's <a href="${OP_TABLES.qnn_htp.source}">supported operations table</a> for ${OP_TABLES.qnn_htp.version} (ONNX opset ${QNN_HTP_OPSET_MAX} or lower) maps each ONNX op to a QNN op and marks which backends implement it. The HTP backend runs NMS, NonZero and TopK. These ONNX ops have no HTP implementation, so a graph built for the HTP alone fails on them, and ONNX Runtime's QNN provider runs them on the CPU:</p>
+${code(COMPAT_RULE_OPS.qnnHtpUnsupported)}
+<p>An op that has an HTP implementation may still lack one for your precision (INT8, INT16, FP16). Shape and ConstantOfShape are usually folded away for a static input. ModelVisio checks the RB6 (QCS6490) against this table. An op the table does not name stays unchecked, not passed.</p>
+
+<h2>Intel NPU (OpenVINO)</h2>
+<p>Intel publishes no list of the operators its NPU compiles, so ModelVisio leaves NPU op support unchecked. One rule has a source: OpenVINO's <a href="${OP_TABLES.openvino_npu.source}">supported devices page</a> lists dynamic shapes as not supported on the NPU. A dynamic input fails, and these ops, whose output size depends on the data, are flagged as likely to fail or need the CPU:</p>
+${code(COMPAT_RULE_OPS.openvinoNpuDynamicOutput)}
+
+<h2>TFLite (LiteRT) delegates: XNNPACK and GPU</h2>
+<p>A TFLite delegate takes the ops it supports and leaves the rest to TFLite's own CPU kernels, so the model still runs, only more slowly. With the GPU delegate, each switch between GPU and CPU costs a sync, which can make a split model slower than the CPU alone. The <a href="${OP_TABLES.tflite_xnnpack.source}">XNNPACK delegate</a> supports these float ops (quantized models use a shorter list and need extra build flags):</p>
+${code(COMPAT_RULE_OPS.tfliteXnnpackSupported)}
+<p>The <a href="${OP_TABLES.tflite_gpu.source}">GPU delegate</a> supports these ops in 16-bit and 32-bit float, each at version 1 unless quantization support is turned on:</p>
+${code(COMPAT_RULE_OPS.tfliteGpuSupported)}
+
 <h2>Coral Edge TPU</h2>
 <p>The Edge TPU compiler maps the graph only up to the first unsupported op. Everything after it runs on the CPU, even ops the TPU supports, so one early unsupported op can cost most of the speed-up. After ONNX or Keras is lowered to TFLite, these ops become DIV, POW, EXP, LOG, SQRT, GATHER, CAST and similar ops outside the supported list:</p>
 ${code(COMPAT_RULE_OPS.coralUnsupported)}
@@ -286,7 +301,7 @@ ${fixes}
 
 <h2>How the checks work</h2>
 <p>Op names are normalized across ONNX, TFLite, Keras, Caffe, OpenVINO and other spellings, so <code>stablehlo.dot_general</code> and <code>MatMul</code> are matched the same way. The rules are deliberately conservative: an op ModelVisio doesn't recognize produces no finding. The check can miss a problem but won't invent one. Integer shape arithmetic that converters constant-fold away is skipped. The vendor compiler still has the final word.</p>
-<p class="muted">Sources: <a href="https://coral.ai/docs/edgetpu/models-intro/">Coral: TensorFlow models on the Edge TPU</a> (supported operations and model requirements); the Rockchip RKNN, Hailo Dataflow Compiler and Kneron toolchain documentation. See also the <a href="/edge-ai-accelerators/">edge AI accelerator comparison</a>.</p>
+<p class="muted">Sources: <a href="https://coral.ai/docs/edgetpu/models-intro/">Coral: TensorFlow models on the Edge TPU</a> (supported operations and model requirements); the NVIDIA, Qualcomm, OpenVINO and TFLite operator lists linked above; the Rockchip RKNN, Hailo Dataflow Compiler and Kneron toolchain documentation. See also the <a href="/edge-ai-accelerators/">edge AI accelerator comparison</a>.</p>
 `,
   });
 }

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modelvisio.dev/schema/host.schema.json",
+  "title": "Host profile",
+  "description": "One file in data/hosts/: the CPU and video decoder around the accelerator (HostProfile in scoring/pipeline.ts). Spec figures (CPU, decode) carry a source and a date. Per-frame CPU costs are assumptions until measured: `estimate: true` with a note; a measured set (`estimate: false`) must carry a source and a date.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "cpu", "decode", "costs"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "kebab-case; equals the file name" },
+    "name": { "type": "string", "minLength": 1 },
+    "cpu": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cores", "usableCores", "description", "source", "date"],
+      "properties": {
+        "cores": { "type": "integer", "minimum": 1 },
+        "usableCores": { "type": "number", "exclusiveMinimum": 0 },
+        "description": { "type": "string", "minLength": 1 },
+        "source": { "$ref": "#/$defs/url" },
+        "date": { "$ref": "#/$defs/isoDate" }
+      }
+    },
+    "decode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "date", "complete", "codecs"],
+      "properties": {
+        "source": { "$ref": "#/$defs/url" },
+        "date": { "$ref": "#/$defs/isoDate" },
+        "complete": { "type": "boolean", "description": "true = codecs not listed have no hardware decoder" },
+        "codecs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "h264": { "$ref": "#/$defs/codec" }, "h265": { "$ref": "#/$defs/codec" } }
+        },
+        "note": { "type": "string" }
+      }
+    },
+    "pcie": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gen", "lanes", "GBs", "source", "date", "note"],
+      "description": "Host link to the accelerator (PCIe generation, lanes, usable GB/s)",
+      "properties": {
+        "gen": { "type": "integer", "minimum": 1 },
+        "lanes": { "type": "integer", "minimum": 1 },
+        "GBs": { "type": "number", "exclusiveMinimum": 0 },
+        "source": { "type": "string", "minLength": 1 },
+        "date": { "$ref": "#/$defs/isoDate" },
+        "note": { "type": "string" }
+      }
+    },
+    "costs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["estimate", "preprocessMsPerMP", "nmsMsPer1kCandidates", "swDecodeMsPer1080pFrame", "note"],
+      "properties": {
+        "estimate": { "type": "boolean" },
+        "preprocessMsPerMP": { "type": "number", "exclusiveMinimum": 0 },
+        "nmsMsPer1kCandidates": { "type": "number", "exclusiveMinimum": 0 },
+        "swDecodeMsPer1080pFrame": { "type": "number", "exclusiveMinimum": 0 },
+        "note": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 },
+        "date": { "$ref": "#/$defs/isoDate" }
+      },
+      "if": { "properties": { "estimate": { "const": false } } },
+      "then": { "required": ["source", "date"], "properties": { "source": true, "date": true } }
+    }
+  },
+  "$defs": {
+    "isoDate": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+    "url": { "type": "string", "pattern": "^https://" },
+    "codec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["streams1080p30", "derivation"],
+      "properties": {
+        "streams1080p30": { "type": "number", "exclusiveMinimum": 0 },
+        "derivation": { "type": "string", "minLength": 1, "description": "How the figure follows from the quoted spec line" }
+      }
+    }
+  }
+}

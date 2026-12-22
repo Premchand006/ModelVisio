@@ -1,0 +1,7 @@
+# SYNTHETIC test input: the column layout of coral.ai/models/image-classification/ copied to CSV.
+# Latencies are the values already in coral-models.json, plus one changed value to exercise corrections.
+Model name,Dataset,Input size,TF ver.,Latency (ms),Top-1 accuracy
+MobileNet V1,ILSVRC2012,224x224x3,2,1.2,0.72
+MobileNet V2,ILSVRC2012,224x224x3,1,2.9,0.72
+MobileNet V2,ILSVRC2012,224x224x3,2,2.6,0.72
+ResNet-50,ILSVRC2012,224x224x3,2,44.0,0.76

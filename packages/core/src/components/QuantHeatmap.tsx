@@ -6,6 +6,7 @@ import { downloadFile } from "../utils/download";
 import { analyzeQuantization, REC_LABEL, type LayerSensitivity, type QuantPrecision, type Recommendation } from "../quant/sensitivity";
 import { ortQuantizeScript, planHeadline, planJsonString, tfliteQuantizeScript } from "../quant/exportPlan";
 import { viridis, viridisGradient } from "./Graph/colorBy";
+import { FS } from "../theme/typography";
 
 type SortKey = "risk" | "sqnr" | "params" | "name" | "order";
 
@@ -66,7 +67,7 @@ export function QuantHeatmap({
   const btn = (active = false) => ({
     padding: "3px 9px", borderRadius: 4, border: `1px solid ${active ? t.acc : t.bdr}`,
     background: active ? t.acc + "18" : "transparent", color: active ? t.acc : t.t2,
-    fontSize: 10, fontWeight: 600 as const, cursor: "pointer",
+    fontSize: FS.label, fontWeight: 600 as const, cursor: "pointer",
   });
   const card = { background: t.bg2, border: `1px solid ${t.bdr}`, borderRadius: 6, padding: "6px 8px" };
   const mono = "'JetBrains Mono',monospace";
@@ -84,13 +85,13 @@ export function QuantHeatmap({
     <th
       onClick={() => setSortKey(k)}
       aria-sort={sort === k ? (desc ? "descending" : "ascending") : "none"}
-      style={{ textAlign: align, padding: "4px 5px", fontSize: 9, fontWeight: 600, color: sort === k ? t.acc : t.t3, cursor: "pointer", whiteSpace: "nowrap", borderBottom: `1px solid ${t.bdr}`, position: "sticky", top: 0, background: t.bg1 }}
+      style={{ textAlign: align, padding: "4px 5px", fontSize: FS.label, fontWeight: 600, color: sort === k ? t.acc : t.t3, cursor: "pointer", whiteSpace: "nowrap", borderBottom: `1px solid ${t.bdr}`, position: "sticky", top: 0, background: t.bg1 }}
     >{label}{sort === k ? (desc ? " ↓" : " ↑") : ""}</th>
   );
 
   return <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-      <div style={{ fontSize: 13, fontWeight: 700, color: t.t0 }}>Quantization heatmap</div>
+      <div style={{ fontSize: FS.body, fontWeight: 700, color: t.t0 }}>Quantization heatmap</div>
       <div style={{ display: "flex", gap: 3 }}>
         {(["int8", "int4"] as QuantPrecision[]).map((p) => (
           <button key={p} type="button" style={btn(prec === p)} onClick={() => setPrec(p)}>{p === "int8" ? "INT8" : "INT4 (W4A8)"}</button>
@@ -99,13 +100,13 @@ export function QuantHeatmap({
       </div>
     </div>
 
-    <div style={{ fontSize: 9, color: t.t2, lineHeight: 1.5, ...card }}>
+    <div style={{ fontSize: FS.label, color: t.t2, lineHeight: 1.5, ...card }}>
       <b style={{ color: t.t1 }}>Statistical estimate, not measured accuracy.</b> Weight SQNR from min/max/σ (uniform quantizer noise Δ²/12), op-type priors and graph position.
       Weight stats available for <b style={{ color: t.t1 }}>{Math.round(s.statsCoverage * 100)}%</b> of {s.weighted} weighted layers · confidence <b style={{ color: s.confidence === "medium" ? t.wrn : t.t2 }}>{s.confidence}</b>.
     </div>
 
     {s.quantizable === 0 ? (
-      <div style={{ ...card, fontSize: 10, color: t.t2, textAlign: "center", padding: 16 }}>No layers with arithmetic to quantize in this model.</div>
+      <div style={{ ...card, fontSize: FS.label, color: t.t2, textAlign: "center", padding: 16 }}>No layers with arithmetic to quantize in this model.</div>
     ) : <>
       {/* Summary */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: 5 }}>
@@ -117,9 +118,9 @@ export function QuantHeatmap({
 
       {/* Size per precision */}
       <div style={card}>
-        <div style={{ fontSize: 9, color: t.t3, marginBottom: 4 }}>Estimated weight storage ({fmt(s.totalParams)} params)</div>
+        <div style={{ fontSize: FS.label, color: t.t3, marginBottom: 4 }}>Estimated weight storage ({fmt(s.totalParams)} params)</div>
         {sizes.map((z) => (
-          <div key={z.k} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, padding: "1px 0" }}>
+          <div key={z.k} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FS.label, padding: "1px 0" }}>
             <span style={{ width: 30, color: z.k === "Plan" ? t.acc : t.t2, fontWeight: z.k === "Plan" ? 700 : 500 }}>{z.k}</span>
             <span style={{ flex: 1, height: 6, background: t.bg3, borderRadius: 3, overflow: "hidden" }}>
               <span style={{ display: "block", width: `${(z.v / maxSize) * 100}%`, height: "100%", background: z.k === "Plan" ? t.acc : t.t3, borderRadius: 3 }} />
@@ -131,7 +132,7 @@ export function QuantHeatmap({
 
       {/* Plan distribution */}
       <div style={card}>
-        <div style={{ fontSize: 9, color: t.t3, marginBottom: 4 }}>Mixed-precision plan: {planHeadline(a)}</div>
+        <div style={{ fontSize: FS.label, color: t.t3, marginBottom: 4 }}>Mixed-precision plan: {planHeadline(a)}</div>
         <div style={{ display: "flex", height: 7, borderRadius: 4, overflow: "hidden", background: t.bg3 }}>
           {REC_ORDER.filter((r) => s.counts[r] > 0).map((r) => (
             <div key={r} title={`${REC_LABEL[r]}: ${s.counts[r]}`} style={{ width: `${(s.counts[r] / Math.max(1, totalRec)) * 100}%`, background: recColor(r), opacity: r === "int8" ? 0.7 : 1 }} />
@@ -145,7 +146,7 @@ export function QuantHeatmap({
       </div>
 
       {/* Per-layer table */}
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 9, color: t.t3 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: FS.label, color: t.t3 }}>
         <span>Risk</span>
         <span aria-hidden style={{ width: 90, height: 6, borderRadius: 3, background: viridisGradient() }} />
         <span>0 → 100% (per-channel)</span>
@@ -153,14 +154,14 @@ export function QuantHeatmap({
         <span>{rows.length} layers</span>
       </div>
       <div style={{ border: `1px solid ${t.bdr}`, borderRadius: 6, overflow: "auto", maxHeight: 420 }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 9.5 }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: FS.label }}>
           <thead>
             <tr>
               {th("name", "Layer")}
               {th("risk", "Risk")}
               {th("sqnr", "SQNR dB", "right")}
               {th("params", "Params", "right")}
-              <th style={{ textAlign: "left", padding: "4px 5px", fontSize: 9, fontWeight: 600, color: t.t3, borderBottom: `1px solid ${t.bdr}`, position: "sticky", top: 0, background: t.bg1 }}>Plan</th>
+              <th style={{ textAlign: "left", padding: "4px 5px", fontSize: FS.label, fontWeight: 600, color: t.t3, borderBottom: `1px solid ${t.bdr}`, position: "sticky", top: 0, background: t.bg1 }}>Plan</th>
             </tr>
           </thead>
           <tbody>
@@ -177,7 +178,7 @@ export function QuantHeatmap({
                 >
                   <td style={{ padding: "4px 5px", maxWidth: 150 }}>
                     <div style={{ color: t.t0, fontWeight: 600, fontFamily: mono, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.op}</div>
-                    <div style={{ color: t.t3, fontSize: 8.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</div>
+                    <div style={{ color: t.t3, fontSize: FS.label, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</div>
                   </td>
                   <td style={{ padding: "4px 5px", whiteSpace: "nowrap" }}>
                     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
@@ -203,7 +204,7 @@ export function QuantHeatmap({
           {showAll ? "Show top 25" : `Show all ${rows.length}`}
         </button>
       )}
-      <div style={{ fontSize: 8.5, color: t.t3, lineHeight: 1.5 }}>
+      <div style={{ fontSize: FS.label, color: t.t3, lineHeight: 1.5 }}>
         SQNR shows per-tensor / per-channel weight estimates. * = no weight statistics in the file (Gaussian assumed). INT4 means 4-bit weights with 8-bit activations. Hover a row for the reasoning; click to select the layer.
       </div>
     </>}
@@ -214,9 +215,9 @@ function Stat({ label, value, sub, color }: { label: string; value: string; sub:
   const t = useT();
   return (
     <div style={{ background: t.bg2, border: `1px solid ${t.bdr}`, borderRadius: 6, padding: "6px 8px", minWidth: 0 }}>
-      <div style={{ fontSize: 8.5, color: t.t3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
-      <div style={{ fontSize: 15, fontWeight: 800, color, fontFamily: "'JetBrains Mono',monospace" }}>{value}</div>
-      <div style={{ fontSize: 8.5, color: t.t2 }}>{sub}</div>
+      <div style={{ fontSize: FS.label, color: t.t3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
+      <div style={{ fontSize: FS.title, fontWeight: 800, color, fontFamily: "'JetBrains Mono',monospace" }}>{value}</div>
+      <div style={{ fontSize: FS.label, color: t.t2 }}>{sub}</div>
     </div>
   );
 }

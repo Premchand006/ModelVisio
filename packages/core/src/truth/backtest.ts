@@ -55,6 +55,18 @@ export interface Measurement {
 
 export interface MeasurementFile { source: MeasurementSource; points: Measurement[] }
 
+/**
+ * Points still in force. Files are append-only: a correction (`correctionOf`)
+ * or a newer release of the same measurement is appended after the point it
+ * replaces, so for each measurement only the last point counts.
+ */
+export function currentPoints(f: MeasurementFile): Measurement[] {
+  const p = f.points as (Measurement & { inputSize?: number })[];
+  const key = (q: (typeof p)[number]) => [q.model, q.device, q.precision, q.runtime, q.metric, q.batch, q.inputSize ?? "", q.coreFraction ?? 1].join("|");
+  const last = new Map(p.map((q, i) => [key(q), i]));
+  return p.filter((q, i) => last.get(key(q)) === i);
+}
+
 export const MEASUREMENT_FILES: MeasurementFile[] = [hailo, rknn, qualcomm, coral, nvidia] as MeasurementFile[];
 
 export interface PointResult {
@@ -192,7 +204,7 @@ export const isDataflowFamily = (d: DeviceSpec) => d.v === "Hailo" && d.memType 
 /** The measurements the dataflow model is fitted to, optionally leaving one network out. */
 export function dataflowFitPoints(files: readonly MeasurementFile[] = MEASUREMENT_FILES, devices: readonly DeviceSpec[] = HW, leaveOut?: string): FitPoint[] {
   const out: FitPoint[] = [];
-  for (const f of files) for (const p of f.points) {
+  for (const f of files) for (const p of currentPoints(f)) {
     const dev = devices.find((d) => d.id === p.device);
     if (!dev || !isDataflowFamily(dev) || p.model === leaveOut || (p.coreFraction ?? 1) !== 1) continue;
     out.push({
@@ -223,7 +235,7 @@ export function runBacktest(files: readonly MeasurementFile[] = MEASUREMENT_FILE
     if (!p) { p = fitDataflow(dataflowFitPoints(files, devices, model)); lono.set(model, p); }
     return p;
   };
-  const points = files.flatMap((f) => f.points.map((p) => {
+  const points = files.flatMap((f) => currentPoints(f).map((p) => {
     const dev = devices.find((d) => d.id === p.device);
     if (!dev || !isDataflowFamily(dev)) return predictPoint(p, f.source.name, devices);
     const r = predictPoint(p, f.source.name, devices, { dataflow: heldOut(p.model) });

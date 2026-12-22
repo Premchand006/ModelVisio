@@ -1,0 +1,4 @@
+# SYNTHETIC test input: the MLPerf v3.1 table of developer.nvidia.com/embedded/jetson-benchmarks copied to CSV, one header row.
+Benchmark,Jetson AGX Orin Single Stream Latency (ms),Jetson AGX Orin Offline (Samples/s),Jetson AGX Orin MaxQ Offline (Samples/s),Jetson Orin NX Offline (Samples/s)
+Image Classification ResNet,0.64,6423.63,,2640.51
+Object Detection Retinanet,1,1,,

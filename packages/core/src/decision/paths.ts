@@ -16,7 +16,7 @@ import { identifyModel } from "../truth/identify";
 import { ZOO, type ZooKey } from "../truth/zoo";
 import { perfsForUnits, type PerfOptions } from "./fromModel";
 import { decide } from "./rank";
-import type { DeployUnit, EngineOptions, Requirement, Verdict } from "./types";
+import type { DeployUnit, EngineOptions, Requirement, UnitPerf, Verdict } from "./types";
 
 /**
  * Float accuracy of the reference networks, from the Hailo Model Zoo tables
@@ -76,6 +76,23 @@ export interface PathsResult {
 const side = (m: Model) => m.inputShape.slice(-2).join("×");
 const name = (k: ZooKey) => k.replace(/^yolov8/, "YOLOv8").replace(/^resnet/, "ResNet-").replace(/_v1$/, " v1").replace(/^mobilenet_v2$/, "MobileNetV2");
 
+// Candidate models are rebuilt only when the model changes, so their roofline
+// scores (memoized per model object in fromModel.ts) are reused across runs.
+const SCALED = new WeakMap<Model, Map<number, Model>>();
+const VARIANTS = new Map<ZooKey, Model>();
+function scaledCached(model: Model, s: number): Model {
+  let m = SCALED.get(model);
+  if (!m) { m = new Map(); SCALED.set(model, m); }
+  let out = m.get(s);
+  if (!out) { out = scaleWithOutputs(model, s); m.set(s, out); }
+  return out;
+}
+function variantCached(k: ZooKey): Model {
+  let out = VARIANTS.get(k);
+  if (!out) { out = ZOO[k](); VARIANTS.set(k, out); }
+  return out;
+}
+
 /** Detector heads shrink with the input (YOLO anchors at 640: 8400 → 4725 at 480). */
 function scaleWithOutputs(model: Model, s: number): Model {
   const m = scaleResolution(model, s);
@@ -93,8 +110,10 @@ function scaleWithOutputs(model: Model, s: number): Model {
 export function findCheapestPaths(
   model: Model, units: readonly DeployUnit[], req: Requirement, opts: EngineOptions,
   perfOpts: PerfOptions = {}, minSaving = 0.1,
+  /** perfsForUnits(model, units, perfOpts), when the caller already has it. */
+  basePerfs?: readonly UnitPerf[],
 ): PathsResult {
-  const before = decide(units, perfsForUnits(model, units, perfOpts), req, opts);
+  const before = decide(units, basePerfs ?? perfsForUnits(model, units, perfOpts), req, opts);
   const baseline = before.passing[0];
   const passedBefore = new Set(before.passing.map((v) => v.unitId));
   const unitName = new Map(units.map((u) => [u.id, u.name]));
@@ -103,7 +122,7 @@ export function findCheapestPaths(
   const candidates: { change: PathChange; model: Model }[] = [];
   if (canRescale(model)) {
     for (const s of PATH_SCALES) {
-      const m = scaleWithOutputs(model, s);
+      const m = scaledCached(model, s);
       candidates.push({
         model: m,
         change: {
@@ -117,7 +136,7 @@ export function findCheapestPaths(
   for (const k of (key && SMALLER[key]) || []) {
     const a = VARIANT_ACCURACY[k], b = key ? VARIANT_ACCURACY[key] : undefined;
     candidates.push({
-      model: ZOO[k](),
+      model: variantCached(k),
       change: {
         kind: "variant", label: `Use ${name(k)} instead of ${name(key!)}`,
         accuracy: a && b ? `${a.metric} ${b.value} → ${a.value} (${(a.value - b.value).toFixed(1)}), Hailo Model Zoo float figures` : undefined,

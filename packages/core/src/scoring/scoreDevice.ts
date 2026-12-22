@@ -11,7 +11,7 @@
 //
 // Pure module, no React.
 
-import { tensorrtUnknownOps, type Model } from "@modelvisio/parsers";
+import { OP_TABLES, compatUnknownOps, isOpTableTarget, type Model } from "@modelvisio/parsers";
 import { BYTES, type DeviceSpec } from "../data/hardware";
 import { estimateRoofline, modelCompute, peakActivationBytes, pickPrecision, type Roofline } from "./roofline";
 
@@ -118,11 +118,12 @@ export function scoreDevice(model: Model, dev: DeviceSpec, profile: Profile = "t
   let coverage = 1;
   let fallbackOps = 0;
   let compileFail = false;
-  // TensorRT has a full op table, so ops on neither list block a "checked" result.
-  const unknownOps = dev.compatId === "tensorrt" ? tensorrtUnknownOps(model.layers) : [];
+  // Targets ruled by an operator table (TensorRT, QNN HTP, OpenVINO NPU, ...):
+  // ops the table does not name block a "checked" result.
+  const unknownOps = compatUnknownOps(dev.compatId, model.layers);
   const checked = !!dev.compatId && unknownOps.length === 0;
-  if (unknownOps.length) {
-    banners.push({ level: "info", msg: `Op support not confirmed: ${unknownOps.slice(0, 4).join(", ")}${unknownOps.length > 4 ? ", …" : ""} not in NVIDIA's TensorRT operator table.` });
+  if (unknownOps.length && isOpTableTarget(dev.compatId)) {
+    banners.push({ level: "info", msg: `Op support not confirmed: ${unknownOps.slice(0, 4).join(", ")}${unknownOps.length > 4 ? ", …" : ""} not in ${OP_TABLES[dev.compatId].table}.` });
   } else if (!checked) {
     banners.push({ level: "info", msg: `No operator rules for ${dev.toolchain[0]} yet: op support not checked. Run the vendor compiler to confirm.` });
   }

@@ -62,6 +62,28 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   (TensorRT 11.5, opset 9 to 25) in Decide, the Compiler tab, Pre-flight and `modelvisio check`,
   which includes the TensorRT target by default. An operator the table does not list keeps the
   setup "unchecked". JetPack may ship an older TensorRT than the table describes.
+- **Cost vs headroom chart** on the Decide screen: every setup by total cost per site and spare
+  capacity, with the best-value setups (the Pareto front) joined and labelled. Each point can be
+  reached with the keyboard, and the same data is available as a table.
+- **What does this mean?** Every metric on the Decide screen (FPS range, headroom, units needed,
+  cost per stream per month, landed cost, batch 1, measured vs estimated…) explains itself in one
+  line, with why it matters, on hover or keyboard focus.
+- **India landed cost** in one click: adds import duty and GST to every price, with editable
+  defaults (0% basic customs duty for boards and modules, 18% IGST) and their sources. Stale prices
+  show a "Stale" badge.
+- The verdict list works from the keyboard: arrow keys move between setups, Enter opens one, Esc
+  closes it.
+- The decision engine runs in a web worker, so editing the requirement no longer blocks the page.
+- **Operator checks for Qualcomm, Intel and TFLite.** Snapdragon (QNN HTP, QAIRT 2.52.0 operator
+  table), TFLite's XNNPACK and GPU delegates (their published lists) are checked like TensorRT: an
+  operator the table does not list leaves the setup "unchecked". Intel publishes no per-operator
+  list for its NPU, so every model is "unchecked" there, and dynamic input sizes are flagged.
+- **More converter reports in Verify:** Axera Pulsar2's per-layer precision table, and Hailo's
+  noise analysis exported to JSON with `scripts/hailo-noise-export.py`.
+- Versioned data is checked against JSON Schemas in CI (every price and power figure has a source
+  and date), with a [data changelog](packages/core/src/data/CHANGELOG.md) and importers for the
+  five public benchmark sources in `scripts/import-measurements/`. CI posts the back-test table on
+  every run.
 - The app's tools are regrouped into one path: Decide, Understand, Fit & deploy, Verify, plus Labs
   for the experimental tools.
 - **Deploy-unit catalog**: seven setups (Raspberry Pi 5 with AI HAT+, AI HAT+ 2 or Coral; Jetson
@@ -88,11 +110,12 @@ Release notes for the ModelVisio website and desktop app. The VS Code extension 
   deploy.
 - Issue forms for bug reports and feature requests, and a pull request template.
 
-Data version 2026-12-16. Back-test (batch-1 points; calibration anchors excluded):
+Data version 2026-12-23. Back-test (batch-1 points; calibration anchors excluded; Hailo scored
+with each network left out of the fit):
 
 | Vendor | Points | Median error | Range used (±u) | Estimates shown |
 | --- | ---: | ---: | ---: | --- |
-| Hailo | 11 | 41% | 77% | Yes |
+| Hailo | 12 | 17% (was 41%) | 44% (was 77%) | Yes |
 | Rockchip | 3 | 8% | 50% (default) | Yes |
 | Qualcomm | 3 | 27% | 50% (default) | Yes |
 | NVIDIA | 1 | 22% | 50% (default) | Yes |
@@ -100,6 +123,16 @@ Data version 2026-12-16. Back-test (batch-1 points; calibration anchors excluded
 
 ### Changed
 
+- **Hailo estimates are now about twice as close.** Hailo-8 and Hailo-8L use a dataflow model
+  instead of the memory roofline. Narrow layers use the chip less well, and a network too big for
+  one context reloads its weights over PCIe on every batch. That is why Hailo's own figures show
+  ResNet-50 on Hailo-8L at 138 FPS one frame at a time but 502 FPS in batches of 8. Fitted to
+  Hailo's 24 published figures and tested on networks it was not fitted to: median error 17%,
+  down from 41%. A network close to the one-context limit is flagged, because that is where the
+  largest misses are. On a Raspberry Pi 5 the reload runs over the Pi's PCIe Gen 2 x1 link
+  (0.5 GB/s by default), not the x4 link Hailo measured with.
+- **Text is never smaller than 12 px.** Every font size in the app comes from four tokens (12, 14,
+  16, 24 px), and a test fails on any raw size.
 - **Roofline estimates.** Peak activation memory now counts tensors kept alive by skip connections.
   Activation traffic skips the intermediates that compilers fuse (Conv+BN+Act, Conv+Add+Act), which
   raises estimates for DRAM-bound devices by about 15–23% on the demo model. A batched throughput

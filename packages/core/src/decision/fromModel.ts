@@ -10,7 +10,7 @@
 // The estimate's ±u comes from the committed back-test (data/backtest.json).
 // A vendor the back-test killed gets no estimate at all (source "none").
 
-import { TENSORRT_VERSION, type Model } from "@modelvisio/parsers";
+import { OP_TABLES, TENSORRT_VERSION, isOpTableTarget, type Model } from "@modelvisio/parsers";
 import { HW, type DeviceSpec } from "../data/hardware";
 import { scoreDevice } from "../scoring/scoreDevice";
 import backtest from "../data/backtest.json";
@@ -51,7 +51,23 @@ export function fpsRange(mid: number, u: number, source: FpsSource): FpsEstimate
 }
 
 /** Engine input for one unit. The unit's first known accelerator sets FPS and memory. */
+/**
+ * Work shared across units and calls: units that use the same accelerator get
+ * the same roofline score, and the model is fingerprinted once. scoreDevice is
+ * a pure function of (model, device) and parsed models are never mutated, so
+ * the memo is keyed by object identity and lives as long as the model does.
+ * Editing the requirement on the Decide screen then re-runs only the gates.
+ */
+interface PerfMemo { scores: Map<DeviceSpec, ReturnType<typeof scoreDevice>>; zooKey?: ReturnType<typeof identifyModel> }
+const MEMO = new WeakMap<Model, PerfMemo>();
+function memoFor(model: Model): PerfMemo {
+  let m = MEMO.get(model);
+  if (!m) { m = { scores: new Map() }; MEMO.set(model, m); }
+  return m;
+}
+
 export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = {}): UnitPerf {
+  const memo = memoFor(model);
   const devices = opts.devices ?? HW;
   const dev = unit.deviceIds.map((id) => devices.find((d) => d.id === id)).find((d) => d != null);
   if (!dev) {
@@ -65,13 +81,16 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
   // A PCIe accelerator on a host with a slower link than the vendor's bench
   // (Pi 5: Gen 2 x1) reloads multi-context weights more slowly.
   const hostLink = hostById(unit.hostId)?.pcie;
-  const s = scoreDevice(model, hostLink ? { ...dev, hostLinkGBs: hostLink.GBs } : dev);
+  const runDev = hostLink ? withHostLink(dev, hostLink.GBs) : dev;
+  let s = memo.scores.get(runDev);
+  if (!s) { s = scoreDevice(model, runDev); memo.scores.set(runDev, s); }
   const vendor = (opts.vendors ?? BACKTEST_VENDORS)[dev.v];
   let fps: FpsEstimate;
   let fpsNote: string | undefined;
   let fpsSourceUrl: string | undefined;
   const own = opts.measured?.[unit.id];
-  const zooKey = own || opts.publicMeasurements === false ? null : identifyModel(model);
+  const zooKey = own || opts.publicMeasurements === false ? null
+    : memo.zooKey !== undefined ? memo.zooKey : (memo.zooKey = identifyModel(model));
   const pub = zooKey ? measuredFps(zooKey, dev.id) : null;
   const proxy = unit.proxyDevice;
   if (own) {
@@ -115,8 +134,8 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
   const compile: UnitPerf["compile"] = op.compileFail
     ? { status: "fail", note: errorBanner?.msg ?? "Unsupported ops with no CPU fallback" }
     : !op.checked
-      ? { status: "unchecked", note: op.unknownOps.length
-        ? `Not in NVIDIA's TensorRT operator table: ${op.unknownOps.slice(0, 4).join(", ")}${op.unknownOps.length > 4 ? ", …" : ""}. Export to standard ONNX ops, or build the engine to confirm`
+      ? { status: "unchecked", note: op.unknownOps.length && isOpTableTarget(dev.compatId)
+        ? `Not in ${OP_TABLES[dev.compatId].table}: ${op.unknownOps.slice(0, 4).join(", ")}${op.unknownOps.length > 4 ? ", …" : ""}. ${dev.compatId === "tensorrt" ? "Export to standard ONNX ops, or build the engine to confirm" : "Run the vendor compiler to confirm"}`
         : `No operator rules for ${dev.toolchain[0]} yet; run the vendor compiler to confirm` }
       : op.fallbackOps > 0
         ? { status: "pass", note: dev.compatId === "tensorrt"
@@ -124,7 +143,9 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
           : `${op.fallbackOps} op(s) fall back to the host CPU (${Math.round(op.coverage * 100)}% of compute on the accelerator)` }
         : { status: "pass", note: dev.compatId === "tensorrt"
           ? `Every op is in NVIDIA's operator table for TensorRT ${TENSORRT_VERSION}; JetPack may ship an older version`
-          : "No unsupported ops found by the rules for this target" };
+          : dev.compatId === "qnn_htp"
+            ? `Every op has an HTP implementation in Qualcomm's QNN operator table (${OP_TABLES.qnn_htp.version}); not every precision is supported for every op`
+            : "No unsupported ops found by the rules for this target" };
 
   // Host pipeline: end-to-end FPS = min(accelerator, host); decode caps streams.
   const hostProfile = hostById(unit.hostId);
@@ -148,4 +169,14 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
 
 export function perfsForUnits(model: Model, units: readonly DeployUnit[], opts: PerfOptions = {}): UnitPerf[] {
   return units.map((u) => perfForUnit(model, u, opts));
+}
+
+// One stable copy per device and link speed, so the per-device score cache hits.
+const linked = new WeakMap<DeviceSpec, Map<number, DeviceSpec>>();
+function withHostLink(dev: DeviceSpec, gbs: number): DeviceSpec {
+  let m = linked.get(dev);
+  if (!m) { m = new Map(); linked.set(dev, m); }
+  let d = m.get(gbs);
+  if (!d) { d = { ...dev, hostLinkGBs: gbs }; m.set(gbs, d); }
+  return d;
 }

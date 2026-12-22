@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://modelvisio.dev/schema/measurements.schema.json",
+  "title": "Measurement file",
+  "description": "One file in data/measurements/: public measurements from one source (MeasurementFile in truth/backtest.ts). The source block says where and when the numbers were read. Points are append-only (plan §10.3): a correction is a new point with `correctionOf` naming the key it corrects, never an edit of the old one. `model` must be a key of ZOO (truth/zoo.ts) and `device` an id in data/hardware.ts; the schema test checks both.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source", "points"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "urls", "checked", "version", "setup"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["measured-vendor", "measured-community", "measured-own"] },
+        "urls": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/url" } },
+        "checked": { "$ref": "#/$defs/isoDate", "description": "Date the page was read" },
+        "version": { "type": "string", "minLength": 1, "description": "Toolchain / runtime / zoo version the numbers are for" },
+        "setup": { "type": "string", "minLength": 1, "description": "Test setup as the source states it (host, columns read, what is timed)" }
+      }
+    },
+    "points": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/point" } }
+  },
+  "$defs": {
+    "isoDate": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+    "url": { "type": "string", "pattern": "^https://" },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "device", "precision", "runtime", "metric", "batch", "value"],
+      "properties": {
+        "model": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "device": { "type": "string", "minLength": 1 },
+        "precision": { "enum": ["int4", "int8", "fp16", "bf16", "fp32"] },
+        "runtime": { "type": "string", "minLength": 1 },
+        "metric": { "enum": ["fps", "latency_ms"] },
+        "batch": { "type": "integer", "minimum": 1 },
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "statedGops": { "type": "number", "exclusiveMinimum": 0 },
+        "coreFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "calibrationAnchor": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "inputSize": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": { "type": "integer", "minimum": 1 },
+          "description": "[height, width] as the source states it; absent = the zoo network's default"
+        },
+        "sourceModel": { "type": "string", "minLength": 1, "description": "Model name exactly as the source writes it (importers)" },
+        "runtimeVersion": { "type": "string", "minLength": 1, "description": "When it differs from source.version" },
+        "sourceUrl": { "$ref": "#/$defs/url", "description": "Page this one point was read from, when not the first of source.urls" },
+        "checked": { "$ref": "#/$defs/isoDate", "description": "Date this point was read, when later than source.checked" },
+        "correctionOf": { "type": "string", "minLength": 1, "description": "Key of the earlier point this one corrects (measurementKey in the schema test / importers)" }
+      },
+      "dependentRequired": { "correctionOf": ["checked"] }
+    }
+  }
+}

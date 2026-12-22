@@ -1,6 +1,7 @@
 import dagre from "@dagrejs/dagre";
 import type { Model, ModelLayer } from "@modelvisio/parsers";
 import { fmt } from "../../utils/format";
+import { FS } from "../../theme/typography";
 
 export type LineKind = "name" | "weight" | "shape" | "metric";
 export type NodeLine = { text: string; kind: LineKind };
@@ -19,11 +20,14 @@ export type LayoutOpts = {
   showMetrics: boolean;
 };
 
-const HEADER = 22, LINE = 15, PADX = 12, MINW = 96, MAXW = 320, MINH = 30;
-// Edge shape-labels: rendered at 8.5px mono. We register them with dagre as real
+export const HEADER = 22, LINE = 16;
+const PADX = 12, MINW = 96, MAXW = 320, MINH = 30;
+// Edge shape-labels: rendered at FS.label mono. We register them with dagre as real
 // label boxes so the layout reserves space and never lets them land on a node.
-const LBL_PX = 8.5, LBL_H = 13, LBL_MAX = 22;
+const LBL_PX = FS.label, LBL_H = 16, LBL_MAX = 22;
 const labelW = (s: string) => Math.max(14, textW(s, LBL_PX) + 8);
+/** The box DAGGraph draws behind an edge label; equal to what dagre reserved. */
+export const edgeLabelBox = (s: string) => ({ w: labelW(s), h: LBL_H });
 const edgeLabel = (l: ModelLayer | undefined) => {
   const s = l?.shape ?? "";
   return s && s !== "?" ? trunc(s, LBL_MAX) : "";
@@ -63,7 +67,7 @@ export function computeGraph(model: Model, o: LayoutOpts): Layout {
   for (const l of model.layers) {
     const lines = nodeLines(l, o);
     lineMap.set(l.id, lines);
-    const bodyW = Math.max(textW(l.op, 11.5), ...lines.map((x) => textW(x.text, 10)), 0);
+    const bodyW = Math.max(textW(l.op, FS.label), ...lines.map((x) => textW(x.text, FS.label)), 0);
     const w = Math.min(MAXW, Math.max(MINW, bodyW + PADX * 2));
     const h = Math.max(MINH, HEADER + lines.length * LINE + (lines.length ? 8 : 6));
     g.setNode(String(l.id), { width: w, height: h });

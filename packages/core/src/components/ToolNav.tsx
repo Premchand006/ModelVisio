@@ -1,6 +1,7 @@
 import { useT } from "../theme/ThemeContext";
 import { TOOL_GROUPS, groupOf } from "../data/tools";
 import { Icon } from "./Icon";
+import { FS } from "../theme/typography";
 
 /**
  * Two-level navigation for the analysis sidebar: workflow stages (Analyze,
@@ -27,7 +28,7 @@ export function ToolStages({ active, onChange, docked = false }: {
               minHeight: docked ? 56 : 50, padding: "6px 4px", borderRadius: docked ? 0 : 8, cursor: "pointer",
               border: `1px solid ${on && !docked ? t.acc + "66" : "transparent"}`,
               background: on && !docked ? t.acc + "1A" : "transparent",
-              color: on ? (docked ? t.acc : t.t0) : t.t2, fontSize: 11.5, fontWeight: 600,
+              color: on ? (docked ? t.acc : t.t0) : t.t2, fontSize: FS.label, fontWeight: 600,
             }}>
             <Icon name={g.id} size={docked ? 19 : 17} />
             {g.label}
@@ -49,7 +50,7 @@ export function ToolTabs({ active, onChange }: { active: string; onChange: (tool
           <button key={tl.id} type="button" role="tab" aria-selected={on} title={tl.desc} onClick={() => onChange(tl.id)}
             style={{
               flexShrink: 0, minHeight: 38, padding: "0 11px", border: "none", background: "transparent", cursor: "pointer",
-              fontSize: 12.5, fontWeight: on ? 600 : 500, color: on ? t.t0 : t.t2, whiteSpace: "nowrap",
+              fontSize: FS.label, fontWeight: on ? 600 : 500, color: on ? t.t0 : t.t2, whiteSpace: "nowrap",
               boxShadow: `inset 0 -2px 0 ${on ? t.acc : "transparent"}`,
             }}>
             {tl.label}
