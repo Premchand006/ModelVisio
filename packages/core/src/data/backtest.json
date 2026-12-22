@@ -8,11 +8,12 @@
       "model": "yolov8n",
       "batch": 1,
       "measuredFps": 1036,
-      "predictedFps": 570.9033,
-      "ratio": 0.5511,
-      "error": 0.4489,
-      "cover": 0.8147,
-      "gopsMismatch": 0.0003
+      "predictedFps": 1050.1759,
+      "ratio": 1.0137,
+      "error": 0.0137,
+      "cover": 0.0135,
+      "gopsMismatch": 0.0003,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/yolov8n/b8/HailoRT",
@@ -22,12 +23,13 @@
       "model": "yolov8n",
       "batch": 8,
       "measuredFps": 1036,
-      "predictedFps": 634.2722,
-      "ratio": 0.6122,
-      "error": 0.3878,
-      "cover": 0.6334,
+      "predictedFps": 1050.1759,
+      "ratio": 1.0137,
+      "error": 0.0137,
+      "cover": 0.0135,
       "gopsMismatch": 0.0003,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/yolov8s/b1/HailoRT",
@@ -37,11 +39,12 @@
       "model": "yolov8s",
       "batch": 1,
       "measuredFps": 491,
-      "predictedFps": 197.1319,
-      "ratio": 0.4015,
-      "error": 0.5985,
-      "cover": 1.4907,
-      "gopsMismatch": 0.0001
+      "predictedFps": 340.58,
+      "ratio": 0.6936,
+      "error": 0.3064,
+      "cover": 0.4417,
+      "gopsMismatch": 0.0001,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/yolov8s/b8/HailoRT",
@@ -51,12 +54,13 @@
       "model": "yolov8s",
       "batch": 8,
       "measuredFps": 491,
-      "predictedFps": 204.1755,
-      "ratio": 0.4158,
-      "error": 0.5842,
-      "cover": 1.4048,
+      "predictedFps": 340.58,
+      "ratio": 0.6936,
+      "error": 0.3064,
+      "cover": 0.4417,
       "gopsMismatch": 0.0001,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/yolov8m/b1/HailoRT",
@@ -66,11 +70,12 @@
       "model": "yolov8m",
       "batch": 1,
       "measuredFps": 66.9,
-      "predictedFps": 74.8694,
-      "ratio": 1.1191,
-      "error": 0.1191,
-      "cover": 0.1064,
-      "gopsMismatch": 0.0001
+      "predictedFps": 65.5815,
+      "ratio": 0.9803,
+      "error": 0.0197,
+      "cover": 0.0201,
+      "gopsMismatch": 0.0001,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/yolov8m/b8/HailoRT",
@@ -80,12 +85,13 @@
       "model": "yolov8m",
       "batch": 8,
       "measuredFps": 149,
-      "predictedFps": 75.8634,
-      "ratio": 0.5092,
-      "error": 0.4908,
-      "cover": 0.9641,
+      "predictedFps": 115.1527,
+      "ratio": 0.7728,
+      "error": 0.2272,
+      "cover": 0.2939,
       "gopsMismatch": 0.0001,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/resnet50_v1/b1/HailoRT",
@@ -95,12 +101,12 @@
       "model": "resnet50_v1",
       "batch": 1,
       "measuredFps": 1372,
-      "predictedFps": 1105.712,
-      "ratio": 0.8059,
-      "error": 0.1941,
-      "cover": 0.2408,
+      "predictedFps": 1387.8768,
+      "ratio": 1.0116,
+      "error": 0.0116,
+      "cover": 0.0114,
       "gopsMismatch": 0.1054,
-      "excluded": "calibration anchor"
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/resnet50_v1/b8/HailoRT",
@@ -110,12 +116,13 @@
       "model": "resnet50_v1",
       "batch": 8,
       "measuredFps": 1372,
-      "predictedFps": 1371,
-      "ratio": 0.9993,
-      "error": 0.0007,
-      "cover": 0.0007,
+      "predictedFps": 1387.8768,
+      "ratio": 1.0116,
+      "error": 0.0116,
+      "cover": 0.0114,
       "gopsMismatch": 0.1054,
-      "excluded": "calibration anchor"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/resnet18/b1/HailoRT",
@@ -125,11 +132,12 @@
       "model": "resnet18",
       "batch": 1,
       "measuredFps": 2718,
-      "predictedFps": 1908.5068,
-      "ratio": 0.7022,
-      "error": 0.2978,
-      "cover": 0.4242,
-      "gopsMismatch": -0.0033
+      "predictedFps": 3023.5245,
+      "ratio": 1.1124,
+      "error": 0.1124,
+      "cover": 0.101,
+      "gopsMismatch": -0.0033,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/resnet18/b8/HailoRT",
@@ -139,12 +147,13 @@
       "model": "resnet18",
       "batch": 8,
       "measuredFps": 2718,
-      "predictedFps": 2865.5772,
-      "ratio": 1.0543,
-      "error": 0.0543,
-      "cover": 0.0515,
+      "predictedFps": 3023.5245,
+      "ratio": 1.1124,
+      "error": 0.1124,
+      "cover": 0.101,
       "gopsMismatch": -0.0033,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/mobilenet_v2/b1/HailoRT",
@@ -154,11 +163,12 @@
       "model": "mobilenet_v2",
       "batch": 1,
       "measuredFps": 2597,
-      "predictedFps": 3670.6861,
-      "ratio": 1.4134,
-      "error": 0.4134,
-      "cover": 0.2925,
-      "gopsMismatch": -0.0298
+      "predictedFps": 4581.1486,
+      "ratio": 1.764,
+      "error": 0.764,
+      "cover": 0.4331,
+      "gopsMismatch": -0.0298,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8/mobilenet_v2/b8/HailoRT",
@@ -168,12 +178,13 @@
       "model": "mobilenet_v2",
       "batch": 8,
       "measuredFps": 2597,
-      "predictedFps": 10263.9232,
-      "ratio": 3.9522,
-      "error": 2.9522,
-      "cover": 0.747,
+      "predictedFps": 4581.1486,
+      "ratio": 1.764,
+      "error": 0.764,
+      "cover": 0.4331,
       "gopsMismatch": -0.0298,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/yolov8n/b1/HailoRT",
@@ -183,11 +194,12 @@
       "model": "yolov8n",
       "batch": 1,
       "measuredFps": 201,
-      "predictedFps": 312.1676,
-      "ratio": 1.5531,
-      "error": 0.5531,
-      "cover": 0.3561,
-      "gopsMismatch": 0.0003
+      "predictedFps": 525.088,
+      "ratio": 2.6124,
+      "error": 1.6124,
+      "cover": 0.6172,
+      "gopsMismatch": 0.0003,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/yolov8n/b8/HailoRT",
@@ -197,12 +209,13 @@
       "model": "yolov8n",
       "batch": 8,
       "measuredFps": 437,
-      "predictedFps": 335.0469,
-      "ratio": 0.7667,
-      "error": 0.2333,
-      "cover": 0.3043,
+      "predictedFps": 525.088,
+      "ratio": 1.2016,
+      "error": 0.2016,
+      "cover": 0.1678,
       "gopsMismatch": 0.0003,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/yolov8s/b1/HailoRT",
@@ -212,11 +225,12 @@
       "model": "yolov8s",
       "batch": 1,
       "measuredFps": 110,
-      "predictedFps": 103.0109,
-      "ratio": 0.9365,
-      "error": 0.0635,
-      "cover": 0.0678,
-      "gopsMismatch": 0.0001
+      "predictedFps": 100.5674,
+      "ratio": 0.9142,
+      "error": 0.0858,
+      "cover": 0.0938,
+      "gopsMismatch": 0.0001,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/yolov8s/b8/HailoRT",
@@ -226,12 +240,13 @@
       "model": "yolov8s",
       "batch": 8,
       "measuredFps": 208,
-      "predictedFps": 105.3857,
-      "ratio": 0.5067,
-      "error": 0.4933,
-      "cover": 0.9737,
+      "predictedFps": 156.7093,
+      "ratio": 0.7534,
+      "error": 0.2466,
+      "cover": 0.3273,
       "gopsMismatch": 0.0001,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/yolov8m/b1/HailoRT",
@@ -241,11 +256,12 @@
       "model": "yolov8m",
       "batch": 1,
       "measuredFps": 50.7,
-      "predictedFps": 38.3721,
-      "ratio": 0.7568,
-      "error": 0.2432,
-      "cover": 0.3213,
-      "gopsMismatch": 0.0001
+      "predictedFps": 37.4231,
+      "ratio": 0.7381,
+      "error": 0.2619,
+      "cover": 0.3548,
+      "gopsMismatch": 0.0001,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/yolov8m/b8/HailoRT",
@@ -255,12 +271,13 @@
       "model": "yolov8m",
       "batch": 8,
       "measuredFps": 87,
-      "predictedFps": 38.6969,
-      "ratio": 0.4448,
-      "error": 0.5552,
-      "cover": 1.2482,
+      "predictedFps": 59.1842,
+      "ratio": 0.6803,
+      "error": 0.3197,
+      "cover": 0.47,
       "gopsMismatch": 0.0001,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/resnet50_v1/b1/HailoRT",
@@ -270,11 +287,12 @@
       "model": "resnet50_v1",
       "batch": 1,
       "measuredFps": 138,
-      "predictedFps": 587.9125,
-      "ratio": 4.2602,
-      "error": 3.2602,
-      "cover": 0.7653,
-      "gopsMismatch": 0.1054
+      "predictedFps": 114.4562,
+      "ratio": 0.8294,
+      "error": 0.1706,
+      "cover": 0.2057,
+      "gopsMismatch": 0.1054,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/resnet50_v1/b8/HailoRT",
@@ -284,12 +302,13 @@
       "model": "resnet50_v1",
       "batch": 8,
       "measuredFps": 502,
-      "predictedFps": 674.6804,
-      "ratio": 1.344,
-      "error": 0.344,
-      "cover": 0.2559,
+      "predictedFps": 424.9822,
+      "ratio": 0.8466,
+      "error": 0.1534,
+      "cover": 0.1812,
       "gopsMismatch": 0.1054,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/resnet18/b1/HailoRT",
@@ -299,11 +318,12 @@
       "model": "resnet18",
       "batch": 1,
       "measuredFps": 1281,
-      "predictedFps": 1081.5583,
-      "ratio": 0.8443,
-      "error": 0.1557,
-      "cover": 0.1844,
-      "gopsMismatch": -0.0033
+      "predictedFps": 231.4585,
+      "ratio": 0.1807,
+      "error": 0.8193,
+      "cover": 4.5345,
+      "gopsMismatch": -0.0033,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/resnet18/b8/HailoRT",
@@ -313,12 +333,13 @@
       "model": "resnet18",
       "batch": 8,
       "measuredFps": 1281,
-      "predictedFps": 1416.7479,
-      "ratio": 1.106,
-      "error": 0.106,
-      "cover": 0.0958,
+      "predictedFps": 893.7761,
+      "ratio": 0.6977,
+      "error": 0.3023,
+      "cover": 0.4332,
       "gopsMismatch": -0.0033,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/mobilenet_v2/b1/HailoRT",
@@ -328,11 +349,12 @@
       "model": "mobilenet_v2",
       "batch": 1,
       "measuredFps": 1738,
-      "predictedFps": 2636.8504,
-      "ratio": 1.5172,
-      "error": 0.5172,
-      "cover": 0.3409,
-      "gopsMismatch": -0.0298
+      "predictedFps": 2290.5743,
+      "ratio": 1.3179,
+      "error": 0.3179,
+      "cover": 0.2412,
+      "gopsMismatch": -0.0298,
+      "note": "network left out of the fit"
     },
     {
       "id": "hailo8l/mobilenet_v2/b8/HailoRT",
@@ -342,12 +364,13 @@
       "model": "mobilenet_v2",
       "batch": 8,
       "measuredFps": 1738,
-      "predictedFps": 6230.9053,
-      "ratio": 3.5851,
-      "error": 2.5851,
-      "cover": 0.7211,
+      "predictedFps": 2290.5743,
+      "ratio": 1.3179,
+      "error": 0.3179,
+      "cover": 0.2412,
       "gopsMismatch": -0.0298,
-      "excluded": "batched (reported, not used for u)"
+      "excluded": "batched (reported, not used for u)",
+      "note": "network left out of the fit"
     },
     {
       "id": "rk3588/mobilenet_v2/b1/RKNN",
@@ -535,11 +558,11 @@
     },
     "Hailo": {
       "vendor": "Hailo",
-      "n": 11,
-      "medianError": 0.4134,
-      "p80Error": 0.5531,
-      "medianRatio": 0.9365,
-      "u": 0.7653,
+      "n": 12,
+      "medianError": 0.1706,
+      "p80Error": 0.764,
+      "medianRatio": 0.9803,
+      "u": 0.4417,
       "killed": false
     },
     "NVIDIA": {
@@ -578,12 +601,6 @@
       "reproduced": false
     },
     {
-      "device": "hailo8",
-      "workload": "cnnCls",
-      "note": "Hailo AI SW Suite v2024-10 ResNet-50 (batch 8)",
-      "reproduced": true
-    },
-    {
       "device": "rk3588",
       "workload": "cnnCls",
       "note": "RKNN Model Zoo 2.5.0: ResNet-50, RK3588 single core, 112.5 FPS",
@@ -595,5 +612,104 @@
       "note": "RKNN Model Zoo 2.5.0: YOLOv8s 640, RK3588 single core, 38.6 FPS",
       "reproduced": true
     }
-  ]
+  ],
+  "dataflow": {
+    "fit": {
+      "u": 0.4123,
+      "widthSat": 64.0215,
+      "alpha": 3.0154,
+      "switchMs": 0.331,
+      "capacity": {
+        "hailo8": 244.0635,
+        "hailo8l": 29.5629
+      },
+      "fittedOn": {
+        "source": "Hailo Model Zoo",
+        "version": "Hailo Dataflow Compiler v2.20.0",
+        "points": 24,
+        "networks": [
+          "mobilenet_v2",
+          "resnet18",
+          "resnet50_v1",
+          "yolov8m",
+          "yolov8n",
+          "yolov8s"
+        ]
+      }
+    },
+    "rows": [
+      {
+        "device": "hailo8",
+        "model": "mobilenet_v2",
+        "contexts": 1,
+        "utilPct": 9
+      },
+      {
+        "device": "hailo8",
+        "model": "resnet18",
+        "contexts": 1,
+        "utilPct": 41
+      },
+      {
+        "device": "hailo8",
+        "model": "resnet50_v1",
+        "contexts": 1,
+        "utilPct": 41
+      },
+      {
+        "device": "hailo8",
+        "model": "yolov8m",
+        "contexts": 2,
+        "utilPct": 41
+      },
+      {
+        "device": "hailo8",
+        "model": "yolov8n",
+        "contexts": 1,
+        "utilPct": 34
+      },
+      {
+        "device": "hailo8",
+        "model": "yolov8s",
+        "contexts": 1,
+        "utilPct": 40
+      },
+      {
+        "device": "hailo8l",
+        "model": "mobilenet_v2",
+        "contexts": 1,
+        "utilPct": 9
+      },
+      {
+        "device": "hailo8l",
+        "model": "resnet18",
+        "contexts": 1,
+        "utilPct": 41
+      },
+      {
+        "device": "hailo8l",
+        "model": "resnet50_v1",
+        "contexts": 2,
+        "utilPct": 41
+      },
+      {
+        "device": "hailo8l",
+        "model": "yolov8m",
+        "contexts": 9,
+        "utilPct": 41
+      },
+      {
+        "device": "hailo8l",
+        "model": "yolov8n",
+        "contexts": 2,
+        "utilPct": 34
+      },
+      {
+        "device": "hailo8l",
+        "model": "yolov8s",
+        "contexts": 4,
+        "utilPct": 40
+      }
+    ]
+  }
 }

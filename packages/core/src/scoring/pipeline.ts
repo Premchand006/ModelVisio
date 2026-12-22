@@ -27,6 +27,8 @@ export interface HostProfile {
     note?: string;
   };
   costs: { estimate: boolean; preprocessMsPerMP: number; nmsMsPer1kCandidates: number; swDecodeMsPer1080pFrame: number; note: string };
+  /** Link to a PCIe accelerator (AI HAT+), when it is slower than the vendor's test bench. */
+  pcie?: { gen: number; lanes: number; GBs: number; source: string; date: string; note: string };
 }
 
 export const HOSTS: HostProfile[] = [pi5, rk3588, orinNano, agxOrin] as HostProfile[];

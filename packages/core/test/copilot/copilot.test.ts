@@ -74,7 +74,7 @@ describe("README badge", () => {
 
 describe("honesty meter", () => {
   it("states the vendor's back-test error, or that there is none", () => {
-    expect(honesty(["hailo8l"])).toMatch(/11 public measurements, they were off by 41%/);
+    expect(honesty(["hailo8l"])).toMatch(/12 public measurements, they were off by 17%/);
     expect(honesty(["orin_nano_super"])).toMatch(/1 public measurement, .*too few/);
     expect(honesty(["intel_npu"])).toMatch(/no public measurement/);
     expect(honesty(["missing"])).toBeNull();

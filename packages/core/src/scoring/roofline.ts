@@ -16,6 +16,7 @@
 import { normOp, type Model, type ModelLayer } from "@modelvisio/parsers";
 import { BYTES, type DeviceSpec, type Precision, type Util } from "../data/hardware";
 import { ZOO, type ZooKey } from "../truth/zoo";
+import { dataflowFeatures, dataflowTimes, HAILO_DATAFLOW, isDataflowDevice, ZOO_LINK_GBS, type DataflowParams } from "./dataflow";
 
 export type WorkloadClass = "cnnCls" | "cnnDet" | "transformer";
 
@@ -354,6 +355,14 @@ export type Roofline = {
   utilNote?: string;   // provenance of a calibrated utilization
   workload: WorkloadClass;
   idealMs: number;     // before utilization de-rating + dispatch overhead
+  /** Dataflow parts (Hailo-8/8L): contexts the network is split into. */
+  contexts?: number;
+  /** Dataflow parts: context switches + weight reload per batch, ms (0 in one context). */
+  reloadMs?: number;
+  /** Dataflow parts: host link the reload was costed at, GB/s. */
+  linkGBs?: number;
+  /** Dataflow parts: close to the one-context limit, so the split (and FPS) is uncertain. */
+  nearContextLimit?: boolean;
 };
 
 /**
@@ -395,8 +404,15 @@ export function idealTimes(model: Pick<Model, "layers">, dev: DeviceSpec) {
   return { prec, peak, bw, idealSec, idealBatchSec, totalOps, totalBytes };
 }
 
-export function estimateRoofline(model: Model, dev: DeviceSpec): Roofline {
+export interface RooflineOpts {
+  /** Dataflow fit to use instead of the committed one (back-test refits). */
+  dataflow?: DataflowParams;
+}
+
+export function estimateRoofline(model: Model, dev: DeviceSpec, opts: RooflineOpts = {}): Roofline {
   const workload = classifyWorkload(model);
+  const df = opts.dataflow ?? HAILO_DATAFLOW;
+  if (isDataflowDevice(dev.id, df)) return dataflowRoofline(model, dev, workload, df);
   const cal = calibratedUtil(dev, workload);
   const u = cal.util;
   const B = THROUGHPUT_BATCH;
@@ -414,6 +430,34 @@ export function estimateRoofline(model: Model, dev: DeviceSpec): Roofline {
     prec, fps, latencyMs: realSec * 1000, throughputFps,
     bound: modelAI >= ridgeAI ? "compute" : "memory",
     modelAI, ridgeAI, util: u, calibrated: cal.calibrated, utilNote: cal.note, workload, idealMs,
+  };
+}
+
+/**
+ * Hailo-8 / 8L: the dataflow model (scoring/dataflow.ts) instead of the DRAM
+ * roofline. Batch 1 pays the context reload on every frame; the batched figure
+ * shares it across THROUGHPUT_BATCH frames. Fitted to the vendor's own
+ * measurements, so it is badged calibrated.
+ */
+function dataflowRoofline(model: Model, dev: DeviceSpec, workload: WorkloadClass, p: DataflowParams): Roofline {
+  const prec = pickPrecision(dev);
+  const peak = peakOpsPerSec(dev, prec);
+  const link = dev.hostLinkGBs ?? ZOO_LINK_GBS;
+  const f = dataflowFeatures(model);
+  const t = dataflowTimes(f, dev.id, peak, THROUGHPUT_BATCH, p, link);
+  const idealSec = (f.gops * 1e9) / peak;
+  const fit = HAILO_DATAFLOW.fittedOn;
+  return {
+    prec, fps: 1 / t.batch1Sec, latencyMs: t.batch1Sec * 1000, throughputFps: 1 / t.batchSec,
+    bound: "compute", modelAI: Infinity,
+    ridgeAI: dev.bandwidthGBs > 0 ? peak / (dev.bandwidthGBs * 1e9) : Infinity,
+    util: t.computeSec > 0 ? idealSec / t.computeSec : p.u, calibrated: true,
+    utilNote: `Dataflow model fitted to ${fit.points} ${fit.source} measurements (${fit.version})`
+      + (t.contexts > 1
+        ? `; runs in ${t.contexts} contexts, reloading ${f.weightMB.toFixed(1)} MB of weights over a ${link} GB/s host link per batch`
+        : "; fits in one context")
+      + (t.nearLimit ? ". Close to the one-context limit, so Hailo's compiler may split it differently: FPS can be several times higher or lower; check with `hailo profiler`" : ""),
+    workload, idealMs: idealSec * 1000, contexts: t.contexts, reloadMs: t.reloadSec * 1000, linkGBs: link, nearContextLimit: t.nearLimit,
   };
 }
 

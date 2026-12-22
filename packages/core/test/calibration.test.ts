@@ -18,13 +18,11 @@ describe("utilization calibration from measured benchmarks", () => {
     expect(calibratedUtil(dev("agx_orin"), "cnnCls").calibrated).toBe(false);
   });
 
-  it("Hailo-8 cnnCls utilization is solved so the roofline reproduces its anchor exactly", () => {
-    const c = calibratedUtil(dev("hailo8"), "cnnCls");
-    expect(c.calibrated).toBe(true);
-    expect(c.util).toBeGreaterThan(0.05);
-    expect(c.util).toBeLessThanOrEqual(1);
+  it("Hailo-8 uses the dataflow fit, within 5% of Hailo's ResNet-50 figure", () => {
     const r = estimateRoofline(ZOO.resnet50_v1(), dev("hailo8"));
-    expect(r.throughputFps).toBeCloseTo(1371, 6);
+    expect(r.calibrated).toBe(true);
+    expect(r.utilNote).toMatch(/Hailo Model Zoo/);
+    expect(Math.abs(r.throughputFps / 1371 - 1)).toBeLessThan(0.05);
   });
 
   it("RK3588 has an anchor per workload class, measured on one of its three cores", () => {
@@ -45,7 +43,8 @@ describe("utilization calibration from measured benchmarks", () => {
     expect(det.workload).toBe("cnnDet");
     expect(det.calibrated).toBe(false);
     // …but the cnnCls calibration is reachable and well-formed.
-    const c = calibratedUtil(dev("hailo8"), "cnnCls");
+    const c = calibratedUtil(dev("rk3588"), "cnnCls");
+    expect(c.calibrated).toBe(true);
     expect(c.note).toBeTruthy();
   });
 });

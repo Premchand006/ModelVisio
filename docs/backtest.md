@@ -9,12 +9,27 @@ Ratio = predicted FPS / measured FPS (above 1 means we over-estimate). Error = |
 | Vendor | Points | Median error | 80th pct error | Median ratio | Uncertainty u | Estimates shown |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | Google | 2 | 19% | 287% | 1.19× | 0.5 (default) | Yes |
-| Hailo | 11 | 41% | 55% | 0.94× | 0.77 | Yes |
+| Hailo | 12 | 17% | 76% | 0.98× | 0.44 | Yes |
 | NVIDIA | 1 | 22% | 22% | 0.78× | 0.5 (default) | Yes |
 | Qualcomm | 3 | 27% | 37% | 0.73× | 0.5 (default) | Yes |
 | Rockchip | 3 | 8% | 39% | 1.08× | 0.5 (default) | Yes |
 
 Vendors with fewer than 5 counted points, or none (Intel and others), use the default u = 0.5.
+
+## Hailo dataflow model
+
+Hailo-8 and Hailo-8L are estimated with a dataflow model (`packages/core/src/scoring/dataflow.ts`), not the DRAM roofline. Narrow layers fill fewer compute lanes, and a network too big for one context reloads its weights over PCIe every batch. Its five constants are fitted to the 24 Hailo Model Zoo figures above. Every Hailo point in this report comes from a refit with that network left out, so the Hailo error is out-of-sample.
+
+Committed fit: utilization 0.41, full width at 64.02 channels per group, context resource = weight MB + 3.02 × GOPS, capacity hailo8 244.06, hailo8l 29.56, 0.33 ms per context switch.
+
+| Network | hailo8 contexts | hailo8 utilization | hailo8l contexts | hailo8l utilization |
+| --- | ---: | ---: | ---: | ---: |
+| mobilenet_v2 | 1 | 9% | 1 | 9% |
+| resnet18 | 1 | 41% | 1 | 41% |
+| resnet50_v1 | 1 | 41% | 2 | 41% |
+| yolov8m | 2 | 41% | 9 | 41% |
+| yolov8n | 1 | 34% | 2 | 34% |
+| yolov8s | 1 | 40% | 4 | 40% |
 
 ## Calibration anchors
 
@@ -23,7 +38,6 @@ An anchor sets a device's utilization so the roofline reproduces one measurement
 | Device | Anchor | Result |
 | --- | --- | --- |
 | agx_orin | MLPerf Inference v3.1 closed-edge ResNet-50 Offline, 6,423.63 samples/s (developer.nvidia.com/embedded/jetson-benchmarks) | Rejected: needs more than the roofline's ideal; the traffic model is too pessimistic for this device |
-| hailo8 | Hailo AI SW Suite v2024-10 ResNet-50 (batch 8) | Reproduced exactly |
 | rk3588 | RKNN Model Zoo 2.5.0: ResNet-50, RK3588 single core, 112.5 FPS | Reproduced exactly |
 | rk3588 | RKNN Model Zoo 2.5.0: YOLOv8s 640, RK3588 single core, 38.6 FPS | Reproduced exactly |
 
@@ -31,30 +45,30 @@ An anchor sets a device's utilization so the roofline reproduces one measurement
 
 | Device | Model | Batch | Measured FPS | Predicted FPS | Ratio | Source | Note |
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
-| hailo8 | yolov8n | 1 | 1036 | 570.9 | 0.55× | Hailo Model Zoo |  |
-| hailo8 | yolov8n | 8 | 1036 | 634.27 | 0.61× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8 | yolov8s | 1 | 491 | 197.13 | 0.4× | Hailo Model Zoo |  |
-| hailo8 | yolov8s | 8 | 491 | 204.18 | 0.42× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8 | yolov8m | 1 | 66.9 | 74.87 | 1.12× | Hailo Model Zoo |  |
-| hailo8 | yolov8m | 8 | 149 | 75.86 | 0.51× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8 | resnet50_v1 | 1 | 1372 | 1105.71 | 0.81× | Hailo Model Zoo | calibration anchor; our network +11% GOPS vs source |
-| hailo8 | resnet50_v1 | 8 | 1372 | 1371 | 1× | Hailo Model Zoo | calibration anchor; our network +11% GOPS vs source |
-| hailo8 | resnet18 | 1 | 2718 | 1908.51 | 0.7× | Hailo Model Zoo |  |
-| hailo8 | resnet18 | 8 | 2718 | 2865.58 | 1.05× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8 | mobilenet_v2 | 1 | 2597 | 3670.69 | 1.41× | Hailo Model Zoo |  |
-| hailo8 | mobilenet_v2 | 8 | 2597 | 10263.92 | 3.95× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8l | yolov8n | 1 | 201 | 312.17 | 1.55× | Hailo Model Zoo |  |
-| hailo8l | yolov8n | 8 | 437 | 335.05 | 0.77× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8l | yolov8s | 1 | 110 | 103.01 | 0.94× | Hailo Model Zoo |  |
-| hailo8l | yolov8s | 8 | 208 | 105.39 | 0.51× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8l | yolov8m | 1 | 50.7 | 38.37 | 0.76× | Hailo Model Zoo |  |
-| hailo8l | yolov8m | 8 | 87 | 38.7 | 0.44× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8l | resnet50_v1 | 1 | 138 | 587.91 | 4.26× | Hailo Model Zoo | our network +11% GOPS vs source |
-| hailo8l | resnet50_v1 | 8 | 502 | 674.68 | 1.34× | Hailo Model Zoo | batched (reported, not used for u); our network +11% GOPS vs source |
-| hailo8l | resnet18 | 1 | 1281 | 1081.56 | 0.84× | Hailo Model Zoo |  |
-| hailo8l | resnet18 | 8 | 1281 | 1416.75 | 1.11× | Hailo Model Zoo | batched (reported, not used for u) |
-| hailo8l | mobilenet_v2 | 1 | 1738 | 2636.85 | 1.52× | Hailo Model Zoo |  |
-| hailo8l | mobilenet_v2 | 8 | 1738 | 6230.91 | 3.59× | Hailo Model Zoo | batched (reported, not used for u) |
+| hailo8 | yolov8n | 1 | 1036 | 1050.18 | 1.01× | Hailo Model Zoo | network left out of the fit |
+| hailo8 | yolov8n | 8 | 1036 | 1050.18 | 1.01× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8 | yolov8s | 1 | 491 | 340.58 | 0.69× | Hailo Model Zoo | network left out of the fit |
+| hailo8 | yolov8s | 8 | 491 | 340.58 | 0.69× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8 | yolov8m | 1 | 66.9 | 65.58 | 0.98× | Hailo Model Zoo | network left out of the fit |
+| hailo8 | yolov8m | 8 | 149 | 115.15 | 0.77× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8 | resnet50_v1 | 1 | 1372 | 1387.88 | 1.01× | Hailo Model Zoo | network left out of the fit; our network +11% GOPS vs source |
+| hailo8 | resnet50_v1 | 8 | 1372 | 1387.88 | 1.01× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit; our network +11% GOPS vs source |
+| hailo8 | resnet18 | 1 | 2718 | 3023.52 | 1.11× | Hailo Model Zoo | network left out of the fit |
+| hailo8 | resnet18 | 8 | 2718 | 3023.52 | 1.11× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8 | mobilenet_v2 | 1 | 2597 | 4581.15 | 1.76× | Hailo Model Zoo | network left out of the fit |
+| hailo8 | mobilenet_v2 | 8 | 2597 | 4581.15 | 1.76× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8l | yolov8n | 1 | 201 | 525.09 | 2.61× | Hailo Model Zoo | network left out of the fit |
+| hailo8l | yolov8n | 8 | 437 | 525.09 | 1.2× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8l | yolov8s | 1 | 110 | 100.57 | 0.91× | Hailo Model Zoo | network left out of the fit |
+| hailo8l | yolov8s | 8 | 208 | 156.71 | 0.75× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8l | yolov8m | 1 | 50.7 | 37.42 | 0.74× | Hailo Model Zoo | network left out of the fit |
+| hailo8l | yolov8m | 8 | 87 | 59.18 | 0.68× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8l | resnet50_v1 | 1 | 138 | 114.46 | 0.83× | Hailo Model Zoo | network left out of the fit; our network +11% GOPS vs source |
+| hailo8l | resnet50_v1 | 8 | 502 | 424.98 | 0.85× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit; our network +11% GOPS vs source |
+| hailo8l | resnet18 | 1 | 1281 | 231.46 | 0.18× | Hailo Model Zoo | network left out of the fit |
+| hailo8l | resnet18 | 8 | 1281 | 893.78 | 0.7× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
+| hailo8l | mobilenet_v2 | 1 | 1738 | 2290.57 | 1.32× | Hailo Model Zoo | network left out of the fit |
+| hailo8l | mobilenet_v2 | 8 | 1738 | 2290.57 | 1.32× | Hailo Model Zoo | batched (reported, not used for u); network left out of the fit |
 | rk3588 | mobilenet_v2 | 1 | 458.8 | 494.37 | 1.08× | Rockchip RKNN Model Zoo |  |
 | rk3588 | resnet50 | 1 | 112.5 | 112.5 | 1× | Rockchip RKNN Model Zoo | calibration anchor |
 | rk3588 | yolov8n | 1 | 76.3 | 105.92 | 1.39× | Rockchip RKNN Model Zoo |  |
