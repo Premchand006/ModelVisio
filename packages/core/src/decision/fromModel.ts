@@ -51,7 +51,23 @@ export function fpsRange(mid: number, u: number, source: FpsSource): FpsEstimate
 }
 
 /** Engine input for one unit. The unit's first known accelerator sets FPS and memory. */
+/**
+ * Work shared across units and calls: units that use the same accelerator get
+ * the same roofline score, and the model is fingerprinted once. scoreDevice is
+ * a pure function of (model, device) and parsed models are never mutated, so
+ * the memo is keyed by object identity and lives as long as the model does.
+ * Editing the requirement on the Decide screen then re-runs only the gates.
+ */
+interface PerfMemo { scores: Map<DeviceSpec, ReturnType<typeof scoreDevice>>; zooKey?: ReturnType<typeof identifyModel> }
+const MEMO = new WeakMap<Model, PerfMemo>();
+function memoFor(model: Model): PerfMemo {
+  let m = MEMO.get(model);
+  if (!m) { m = { scores: new Map() }; MEMO.set(model, m); }
+  return m;
+}
+
 export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = {}): UnitPerf {
+  const memo = memoFor(model);
   const devices = opts.devices ?? HW;
   const dev = unit.deviceIds.map((id) => devices.find((d) => d.id === id)).find((d) => d != null);
   if (!dev) {
@@ -65,13 +81,16 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
   // A PCIe accelerator on a host with a slower link than the vendor's bench
   // (Pi 5: Gen 2 x1) reloads multi-context weights more slowly.
   const hostLink = hostById(unit.hostId)?.pcie;
-  const s = scoreDevice(model, hostLink ? { ...dev, hostLinkGBs: hostLink.GBs } : dev);
+  const runDev = hostLink ? withHostLink(dev, hostLink.GBs) : dev;
+  let s = memo.scores.get(runDev);
+  if (!s) { s = scoreDevice(model, runDev); memo.scores.set(runDev, s); }
   const vendor = (opts.vendors ?? BACKTEST_VENDORS)[dev.v];
   let fps: FpsEstimate;
   let fpsNote: string | undefined;
   let fpsSourceUrl: string | undefined;
   const own = opts.measured?.[unit.id];
-  const zooKey = own || opts.publicMeasurements === false ? null : identifyModel(model);
+  const zooKey = own || opts.publicMeasurements === false ? null
+    : memo.zooKey !== undefined ? memo.zooKey : (memo.zooKey = identifyModel(model));
   const pub = zooKey ? measuredFps(zooKey, dev.id) : null;
   const proxy = unit.proxyDevice;
   if (own) {
@@ -150,4 +169,14 @@ export function perfForUnit(model: Model, unit: DeployUnit, opts: PerfOptions = 
 
 export function perfsForUnits(model: Model, units: readonly DeployUnit[], opts: PerfOptions = {}): UnitPerf[] {
   return units.map((u) => perfForUnit(model, u, opts));
+}
+
+// One stable copy per device and link speed, so the per-device score cache hits.
+const linked = new WeakMap<DeviceSpec, Map<number, DeviceSpec>>();
+function withHostLink(dev: DeviceSpec, gbs: number): DeviceSpec {
+  let m = linked.get(dev);
+  if (!m) { m = new Map(); linked.set(dev, m); }
+  let d = m.get(gbs);
+  if (!d) { d = { ...dev, hostLinkGBs: gbs }; m.set(gbs, d); }
+  return d;
 }
